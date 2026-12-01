@@ -37,7 +37,7 @@ class MessageTemplate:
         if symbol == "XAGUSDT":
             symbol_text = "SILVER(XAG)/USDT"
 
-        leverage = config.leverage
+        leverage = float(position.leverage)
         leverage_type = config.leverage_type
         entry_string = MessageTemplate._format_price_precision(position.entry, symbol)
         targets_string = [
@@ -52,7 +52,7 @@ class MessageTemplate:
         message = f"""⚡⚡ #{symbol_text} ⚡⚡
 Exchanges: ByBit USDT, Bitget Futures, BingX Futures, Binance Futures, MEXC Futures
 Signal Type: Regular ({position.type})
-Leverage: {leverage_type.capitalize()} ({int(leverage)}.0X)
+Leverage: {leverage_type.capitalize()} ({leverage}X)
 
 Entry Targets:
 1) {entry_string}

@@ -22,6 +22,7 @@ CONFIG_SCHEMA = {
     "bounce_target_threshold": int,
     "usdt_per_trade": float,
     "leverage": float,
+    "dynamic_atr_leverage": bool,
     "leverage_type": str,
     "startup_n_days": int,
     "calc_interval": float,

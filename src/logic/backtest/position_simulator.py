@@ -385,7 +385,7 @@ class PositionSimulator:
         if not pos.exited:
             return
 
-        total_cap = config.usdt_per_trade * config.leverage
+        total_cap = config.usdt_per_trade * pos.leverage
         PositionSimulator._validate_target_quantity_weights(pos)
 
         total_qty = total_cap / pos.entry

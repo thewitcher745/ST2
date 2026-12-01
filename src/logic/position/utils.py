@@ -13,6 +13,30 @@ if TYPE_CHECKING:
     from .position import Position
 
 
+def get_leverage(position: Position) -> float:
+    """Select leverage from the initial stop distance, or use the fixed setting."""
+    config = Config()
+    if (
+        not config.dynamic_atr_leverage
+        or position.entry <= 0
+        or len(position.stoplosses) == 0
+    ):
+        return config.leverage
+
+    stop_percent = round(
+        abs(position.entry - position.stoplosses[0]) / position.entry * 100, 10
+    )
+    if 0.5 <= stop_percent < 1:
+        return 30.0
+    if 1 <= stop_percent < 1.5:
+        return 20.0
+    if 1.5 <= stop_percent < 2:
+        return 15.0
+    if 2 <= stop_percent <= 3:
+        return 10.0
+    return config.leverage
+
+
 def get_atr_exit_distance(position: Position) -> float:
     """Shared target/stop distance for the paired ATR methods at 1:1 reward/risk."""
     config = Config()
