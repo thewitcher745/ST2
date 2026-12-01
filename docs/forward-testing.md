@@ -97,7 +97,7 @@ The code stores the returned Telegram message ID **plus one**, assuming Cornix r
 
 ## Message format and delivery
 
-[MessageTemplate](../src/telegram/message_template.py) includes the symbol, a static exchange list, long/short direction, leverage type and amount, entry, all take-profit prices, and initial stop. Breakeven stop methods add the appropriate target trigger text.
+[MessageTemplate](../src/telegram/message_template.py) includes the symbol, a static exchange list, long/short direction, leverage type and the leverage selected for the position, entry, all take-profit prices, and initial stop. Breakeven stop methods add the appropriate target trigger text.
 
 Symbol prices use decimal counts from [data/precisions/precisions.csv](../data/precisions/precisions.csv), keyed without the `USDT` suffix; missing symbols fall back to seven decimals. `XAGUSDT` is displayed as `SILVER(XAG)/USDT`. The exchange list is message metadata; market data still comes from Binance.
 

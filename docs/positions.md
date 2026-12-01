@@ -16,11 +16,22 @@ Entry searches begin at block activation, or the previous attempt's qualifying t
 Capital settings are fixed per simulated position:
 
 ```text
-notional = usdt_per_trade * leverage
+notional = usdt_per_trade * position.leverage
 quantity = notional / entry
 ```
 
 `usdt_per_trade` is the margin amount used for profit calculations. It is **not** a fixed amount lost if stopped out; loss depends on price distance and leverage. `leverage_type` is used in Telegram text and does not change the simulator's arithmetic. There is no shared account balance or capital reservation across concurrent positions.
+
+Set `dynamic_atr_leverage=true` to choose leverage from `100 × abs(entry - initial_stop) / entry`. With an ATR stop, its distance comes from the configured ATR exit plan. The toggle also works with other stop methods. The selected leverage stays fixed for the life of the position, including when the stop trails.
+
+| Initial stop distance | Leverage |
+| --- | --- |
+| 0.5% to under 1% | 30X |
+| 1% to under 1.5% | 20X |
+| 1.5% to under 2% | 15X |
+| 2% through 3% | 10X |
+
+Distances outside these bands use the configured `leverage`. With the toggle off, every position uses that setting. Backtest position data and new Telegram signals show the selected leverage.
 
 ## Target distances and small-block refinement
 
