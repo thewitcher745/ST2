@@ -80,7 +80,7 @@ The stop array is a schedule indexed by the number of targets already reached: `
 
 | Method | Initial distance basis | Later behavior |
 | --- | --- | --- |
-| `atr` | Prior 14-candle average range times `atr_exit_coeff` | Fixed stop; paired with target method `atr`. |
+| `atr` | Prior 14-candle average range | Fixed stop; paired with target method `atr`. |
 | `default` | Actual block height | Keep the initial stop. |
 | `trailing_breakeven_t1` | Actual block height | Move to entry after T1. |
 | `trailing_breakeven_t2` | Actual block height | Move to entry after T2. |
@@ -98,21 +98,22 @@ Breakeven at T2: [S0, S0, entry, entry]
 
 These are discrete breakeven schedules; they do not continuously trail market price. A breakeven trigger has an effect only if quantity remains after that target. Use T2 stop methods with at least two targets: their current implementation creates two initial stop slots even for a one-target plan.
 
-## ATR exits at 1:1 reward/risk
+## ATR exits
 
 Select `atr` for both `target_setup_function` and `stoploss_setup_function`. Each block stores `prior_atr`, calculated once from the 14 candles strictly before its base candle:
 
 ```text
 A = sum(high[i] - low[i] for i in base_index-14 .. base_index-1) / 14
-D = A * atr_exit_coeff
+target_distance = A * target_coeff
+stop_distance = A * stoploss_coeff
 
-Long:  target = entry + D, stop = entry - D
-Short: target = entry - D, stop = entry + D
+Long:  target = entry + target_distance, stop = entry - stop_distance
+Short: target = entry - target_distance, stop = entry + stop_distance
 ```
 
 This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. It uses the full wick-to-wick base-candle height for the independent admission rule `height > A * block_atr_coeff`; setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
 
-The plan exits all quantity at one target and keeps one fixed stop. `atr_exit_coeff` controls both distances; `target_coeff`, `stoploss_coeff`, and refinement do not affect it. Mixed ATR/height-based method selection raises `ValueError` to preserve the 1:1 ratio. Invalid exit coefficients and missing ATR also raise errors when a position is constructed directly. Normal block admission excludes candidates without usable ATR before constructing a position.
+The plan exits all quantity at one target and keeps one fixed stop. Reward/risk is `target_coeff / stoploss_coeff`. Small-block refinement does not apply. Mixed ATR and height-based method selection, invalid exit distances, and missing ATR raise `ValueError` when a position is constructed directly. Normal block admission excludes candidates without usable ATR before constructing a position.
 
 Preformation checks using `level_stoploss` and activation checks use the same ATR stop. Later bounces reuse the original block's ATR. Set `bounce_target_threshold=1` for the single-target plan.
 

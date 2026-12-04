@@ -6,12 +6,12 @@ output shows where the stoploss is after each target has been hit.
 """
 
 from __future__ import annotations
+from math import isfinite
 from typing import TYPE_CHECKING
 from numpy import float64, array
 from numpy.typing import NDArray
 
 from src.config import Config
-from .utils import get_atr_exit_distance
 
 if TYPE_CHECKING:
     from src.logic import Position
@@ -22,8 +22,10 @@ config = Config()
 class StoplossProvider:
     @staticmethod
     def atr(position: Position) -> NDArray[float64]:
-        """Fixed stop at the same ATR distance from entry as the single target."""
-        distance = get_atr_exit_distance(position)
+        """Set a fixed stop, prior ATR * stoploss_coeff from entry."""
+        distance = position.base_block.prior_atr * config.stoploss_coeff
+        if not isfinite(distance) or distance <= 0:
+            raise ValueError("ATR stop distance must be finite and positive.")
         stop = (
             position.entry - distance
             if position.type == "long"

@@ -4,12 +4,12 @@ This module will contain small factories which return a list of targets using a 
 
 from __future__ import annotations
 from dataclasses import dataclass
+from math import isfinite
 from typing import TYPE_CHECKING
 from numpy import float64, array, ones
 from numpy.typing import NDArray
 
 from src.config import Config
-from .utils import get_atr_exit_distance
 
 if TYPE_CHECKING:
     from src.logic import Position
@@ -26,8 +26,10 @@ class TargetPlan:
 class TargetProvider:
     @staticmethod
     def atr(position: Position) -> TargetPlan:
-        """Exit all quantity at one target, prior ATR * atr_exit_coeff from entry."""
-        distance = get_atr_exit_distance(position)
+        """Exit all quantity at one target, prior ATR * target_coeff from entry."""
+        distance = position.base_block.prior_atr * config.target_coeff
+        if not isfinite(distance) or distance <= 0:
+            raise ValueError("ATR target distance must be finite and positive.")
         target = (
             position.entry + distance
             if position.type == "long"
