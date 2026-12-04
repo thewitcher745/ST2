@@ -4,7 +4,7 @@ Random, small utilities and constants.
 
 from __future__ import annotations
 
-from math import isfinite
+from math import ceil, isfinite
 from typing import TYPE_CHECKING
 
 from src.config import Config
@@ -26,15 +26,10 @@ def get_leverage(position: Position) -> float:
     stop_percent = round(
         abs(position.entry - position.stoplosses[0]) / position.entry * 100, 10
     )
-    if 0.5 <= stop_percent < 1:
-        return 30.0
-    if 1 <= stop_percent < 1.5:
-        return 20.0
-    if 1.5 <= stop_percent < 2:
-        return 15.0
-    if 2 <= stop_percent <= 3:
-        return 10.0
-    return config.leverage
+    if not isfinite(stop_percent) or stop_percent <= 0:
+        return config.leverage
+
+    return min(100.0, 5.0 * ceil((30.0 / stop_percent) / 5.0))
 
 
 def get_atr_exit_distance(position: Position) -> float:

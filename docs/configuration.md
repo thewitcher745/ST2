@@ -68,7 +68,7 @@ The values in this table reflect the root [.env.config](../.env.config).
 | `max_bounces` | integer | `2` | Maximum total position attempts from a block, including the initial attempt. |
 | `bounce_target_threshold` | integer | `1` | Target number that allows the next bounce; use `1..target_count`. |
 | `usdt_per_trade` | float | `100` | Fixed margin amount per simulated position. |
-| `leverage` | float | `20` | Fixed leverage and the fallback outside the dynamic bands. |
+| `leverage` | float | `20` | Fixed leverage and the fallback when the dynamic calculation lacks a valid stop distance. |
 | `dynamic_atr_leverage` | bool | `false` | Choose leverage per position from its initial stop distance as a percentage of entry. See [position sizing](positions.md). |
 | `leverage_type` | string | `cross` | Label in Telegram messages, typically `cross` or `isolated`. |
 

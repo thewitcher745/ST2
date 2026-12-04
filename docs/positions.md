@@ -24,14 +24,9 @@ quantity = notional / entry
 
 Set `dynamic_atr_leverage=true` to choose leverage from `100 × abs(entry - initial_stop) / entry`. With an ATR stop, its distance comes from the configured ATR exit plan. The toggle also works with other stop methods. The selected leverage stays fixed for the life of the position, including when the stop trails.
 
-| Initial stop distance | Leverage |
-| --- | --- |
-| 0.5% to under 1% | 30X |
-| 1% to under 1.5% | 20X |
-| 1.5% to under 2% | 15X |
-| 2% through 3% | 10X |
+Divide 30 by the stop distance in percentage points, round up to the next multiple of 5 (keeping exact multiples), and cap the result at 100X. For example, a 0.83% stop gives about 36.14X before rounding and 40X after rounding, for a modeled loss of 33.2% of margin at the stop. The cap can bring the modeled loss below 30% for tight stops.
 
-Distances outside these bands use the configured `leverage`. With the toggle off, every position uses that setting. Backtest position data and new Telegram signals show the selected leverage.
+A missing, zero, or invalid stop distance uses the configured `leverage`. With the toggle off, every position uses that setting. Backtest position data and new Telegram signals show the selected leverage.
 
 ## Target distances and small-block refinement
 
