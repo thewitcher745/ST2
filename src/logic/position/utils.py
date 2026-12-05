@@ -17,7 +17,7 @@ def get_leverage(position: Position) -> float:
     """Select leverage from the initial stop distance, or use the fixed setting."""
     config = Config()
     if (
-        not config.dynamic_atr_leverage
+        not config.dynamic_leverage
         or position.entry <= 0
         or len(position.stoplosses) == 0
     ):

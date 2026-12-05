@@ -22,7 +22,7 @@ quantity = notional / entry
 
 `usdt_per_trade` is the margin amount used for profit calculations. It is **not** a fixed amount lost if stopped out; loss depends on price distance and leverage. `leverage_type` is used in Telegram text and does not change the simulator's arithmetic. There is no shared account balance or capital reservation across concurrent positions.
 
-Set `dynamic_atr_leverage=true` to choose leverage from `100 × abs(entry - initial_stop) / entry`. With an ATR stop, its distance comes from the configured ATR exit plan. The toggle also works with other stop methods. The selected leverage stays fixed for the life of the position, including when the stop trails.
+By default, `dynamic_leverage=true` chooses leverage from `100 × abs(entry - initial_stop) / entry`. With an ATR stop, its distance comes from the configured ATR exit plan. The toggle also works with other stop methods. The selected leverage stays fixed for the life of the position, including when the stop trails.
 
 Divide 30 by the stop distance in percentage points, round up to the next multiple of 5 (keeping exact multiples), and cap the result at 100X. For example, a 0.83% stop gives about 36.14X before rounding and 40X after rounding, for a modeled loss of 33.2% of margin at the stop. The cap can bring the modeled loss below 30% for tight stops.
 
@@ -126,7 +126,7 @@ Targets: 101, 102, 103, 104
 Stops:   98.5 before T1, then 100
 ```
 
-With `usdt_per_trade=100` and `leverage=20`, notional is `2,000` and quantity is `20`.
+With `usdt_per_trade=100` and a selected position leverage of `20`, notional is `2,000` and quantity is `20`.
 
 | Outcome | Equal quarters | T1 half, rest even |
 | --- | --- | --- |

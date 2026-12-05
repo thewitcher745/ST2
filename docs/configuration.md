@@ -68,7 +68,7 @@ The values in this table reflect the root [.env.config](../.env.config).
 | `bounce_target_threshold` | integer | `1` | Target number that allows the next bounce; use `1..target_count`. |
 | `usdt_per_trade` | float | `100` | Fixed margin amount per simulated position. |
 | `leverage` | float | `20` | Fixed leverage and the fallback when the dynamic calculation lacks a valid stop distance. |
-| `dynamic_atr_leverage` | bool | `false` | Choose leverage per position from its initial stop distance as a percentage of entry. See [position sizing](positions.md). |
+| `dynamic_leverage` | bool | `true` | Choose leverage per position from its initial stop distance as a percentage of entry. See [position sizing](positions.md). |
 | `leverage_type` | string | `cross` | Label in Telegram messages, typically `cross` or `isolated`. |
 
 Target and stop method names are resolved with `getattr`; a typo fails when a position is constructed. ATR methods require both setup functions to be `atr` and both exit distances to be finite and positive. Other methods do not comprehensively validate coefficient signs, bounce settings, or method combinations. Use positive coefficients, positive capital and leverage, and a bounce threshold within the selected target count.
