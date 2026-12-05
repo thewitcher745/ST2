@@ -15,3 +15,4 @@ chart.html
 .env.secret
 /logs
 /env_bat_files/*.sh
+*.bat
