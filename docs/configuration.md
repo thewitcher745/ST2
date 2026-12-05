@@ -49,7 +49,7 @@ The values in this table reflect the root [.env.config](../.env.config).
 | `min_block_height_percentage` | float | `0.1` | Inclusive minimum `100 * height / midpoint`. |
 | `max_block_height_percentage` | float | `3` | Inclusive maximum `100 * height / midpoint`. |
 | `refined_block_height_percentage` | float | `1` | Minimum distance basis for target/stop methods that refine small blocks. |
-| `block_atr_coeff` | float | `1.5` | Require base-candle height strictly greater than this times its prior 14-candle average range. Finite and nonnegative; `0` disables this filter. Class fallback is `0` for older presets. |
+| `block_atr_filter_coeff` | float | `1.5` | Require base-candle height strictly greater than this times its prior 14-candle average range. Finite and nonnegative; `0` disables this filter. Class fallback is `0` for older presets. |
 | `block_formation_waiting_method` | string | `price_close` | `price_close`, `price_reach`, or disabled with empty/`none`; class fallback is `price_close`. |
 | `block_preformation_check_method` | string | `level_block` | `level_block`, `level_stoploss`, or disabled with empty/`none`/`false`/`0`/`no`; class fallback is `None`. |
 | `direction` | string | CLI `None` | `long`, `short`, or `both`; `None` also permits both. Set with `-d`. |
@@ -76,7 +76,7 @@ Target and stop method names are resolved with `getattr`; a typo fails when a po
 For example, configure ATR filtering and exits with a 2:1 reward/risk ratio:
 
 ```dotenv
-block_atr_coeff=1.5
+block_atr_filter_coeff=1.5
 target_coeff=3
 stoploss_coeff=1.5
 target_setup_function="atr"
@@ -85,7 +85,7 @@ stoploss_setup_function="atr"
 
 ATR here means the arithmetic average of the individual `high - low` ranges of the 14 candles strictly before each base candle. It excludes the base candle, previous-close gap adjustments, and smoothing. Both structure engines use the same calculation. The `atr` methods place one full-quantity target at `ATR * target_coeff` and a fixed stop at `ATR * stoploss_coeff` from entry. Small-block refinement does not apply. Use `bounce_target_threshold=1` with this single-target plan.
 
-The minimum/maximum percentage-height filters still apply alongside `block_atr_coeff`. Fewer than 14 prior candles, nonfinite or negative historical ranges, or a zero average make ATR unavailable; those candidates are excluded when ATR filtering or exits are enabled. Set `block_atr_coeff=0` to disable the ATR height filter.
+The minimum/maximum percentage-height filters still apply alongside `block_atr_filter_coeff`. Fewer than 14 prior candles, nonfinite or negative historical ranges, or a zero average make ATR unavailable; those candidates are excluded when ATR filtering or exits are enabled. Set `block_atr_filter_coeff=0` to disable the ATR height filter.
 
 `run_backtest.py` also overrides target and stop methods through its `params_range_dict`. To backtest ATR exits, select both ATR methods there and sweep their coefficients, for example:
 
@@ -93,7 +93,7 @@ The minimum/maximum percentage-height filters still apply alongside `block_atr_c
 params_range_dict = {
     "target_setup_function": ["atr"],
     "stoploss_setup_function": ["atr"],
-    "block_atr_coeff": [1.5],
+    "block_atr_filter_coeff": [1.5],
     "target_coeff": [2.0, 3.0],
     "stoploss_coeff": [1.0, 1.5, 2.0],
 }

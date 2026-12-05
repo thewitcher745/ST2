@@ -46,7 +46,7 @@ class Config:
     timeframe: str
     target_coeff: float
     stoploss_coeff: float
-    block_atr_coeff: float = 1.5  # Zero disables the ATR height filter.
+    block_atr_filter_coeff: float = 1.5  # Zero disables the ATR height filter.
     target_setup_function: str
     stoploss_setup_function: str
     min_block_height_percentage: float

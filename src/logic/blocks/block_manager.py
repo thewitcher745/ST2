@@ -18,9 +18,9 @@ config = Config()
 
 def is_block_atr_valid(block: Block) -> bool:
     """Apply the optional ATR height filter and require usable ATR for ATR exits."""
-    coeff = config.block_atr_coeff
+    coeff = config.block_atr_filter_coeff
     if not isfinite(coeff) or coeff < 0:
-        raise ValueError("block_atr_coeff must be finite and nonnegative.")
+        raise ValueError("block_atr_filter_coeff must be finite and nonnegative.")
     atr_exits = "atr" in (config.target_setup_function, config.stoploss_setup_function)
     if coeff == 0 and not atr_exits:
         return True

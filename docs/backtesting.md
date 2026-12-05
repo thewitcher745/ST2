@@ -40,7 +40,7 @@ No Telegram messages are sent by this entry point. There are no CLI start/end da
 
 ## Compare positions before and after the ATR filter
 
-[run_atr_filter_comparison.py](../run_atr_filter_comparison.py) runs the same strategy twice against the same cached candles: first with `block_atr_coeff=0`, then with the requested positive coefficient. Targets, stops, preformation rules, percentage-height filters, and bounce settings stay identical between runs, isolating the ATR height filter's effect.
+[run_atr_filter_comparison.py](../run_atr_filter_comparison.py) runs the same strategy twice against the same cached candles: first with `block_atr_filter_coeff=0`, then with the requested positive coefficient. Targets, stops, preformation rules, percentage-height filters, and bounce settings stay identical between runs, isolating the ATR height filter's effect.
 
 ```bash
 python run_atr_filter_comparison.py --symbols BTCUSDT XAUUSDT --atr-coeff 1.5

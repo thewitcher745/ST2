@@ -111,7 +111,7 @@ Long:  target = entry + target_distance, stop = entry - stop_distance
 Short: target = entry - target_distance, stop = entry + stop_distance
 ```
 
-This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. It uses the full wick-to-wick base-candle height for the independent admission rule `height > A * block_atr_coeff`; setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
+This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. It uses the full wick-to-wick base-candle height for the independent admission rule `height > A * block_atr_filter_coeff`; setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
 
 The plan exits all quantity at one target and keeps one fixed stop. Reward/risk is `target_coeff / stoploss_coeff`. Small-block refinement does not apply. Mixed ATR and height-based method selection, invalid exit distances, and missing ATR raise `ValueError` when a position is constructed directly. Normal block admission excludes candidates without usable ATR before constructing a position.
 
