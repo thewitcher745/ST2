@@ -16,3 +16,4 @@ chart.html
 /logs
 /env_bat_files/*.sh
 *.bat
+/backtests
