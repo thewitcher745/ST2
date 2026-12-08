@@ -44,7 +44,7 @@ class Config:
     zigzag_method: str
     structure_engine: str = "bulk"
     timeframe: str
-    target_coeff: float
+    rr: float
     stoploss_coeff: float
     block_atr_filter_coeff: float = 1.5  # Zero disables the ATR height filter.
     target_setup_function: str

@@ -26,8 +26,8 @@ class TargetPlan:
 class TargetProvider:
     @staticmethod
     def atr(position: Position) -> TargetPlan:
-        """Exit all quantity at one target, prior ATR * target_coeff from entry."""
-        distance = position.base_block.prior_atr * config.target_coeff
+        """Exit all quantity at one target based on prior ATR."""
+        distance = position.base_block.prior_atr * config.stoploss_coeff * config.rr
         if not isfinite(distance) or distance <= 0:
             raise ValueError("ATR target distance must be finite and positive.")
         target = (
@@ -71,19 +71,19 @@ class TargetProvider:
         base_height: float,
         n_targets: int = 4,
     ) -> NDArray[float64]:
-        target_coeff = config.target_coeff
+        multiplier = config.stoploss_coeff * config.rr
 
         if position.type == "long":
             return array(
                 [
-                    position.entry + i * base_height * target_coeff
+                    position.entry + i * base_height * multiplier
                     for i in range(1, n_targets + 1)
                 ]
             )
 
         return array(
             [
-                position.entry - i * base_height * target_coeff
+                position.entry - i * base_height * multiplier
                 for i in range(1, n_targets + 1)
             ]
         )
@@ -101,7 +101,7 @@ class TargetProvider:
     @staticmethod
     def default(position: Position) -> TargetPlan:
         """
-        4 evenly spaced targets. Spaced by 1 block height * target_coeff between them.
+        4 evenly spaced targets based on block height.
         """
         base_height = position.base_block.height
         targets = TargetProvider._get_evenly_spaced_targets(position, base_height)
@@ -111,7 +111,7 @@ class TargetProvider:
     @staticmethod
     def default_t1_only(position: Position) -> TargetPlan:
         """
-        1 target. Spaced by 1 block height * target_coeff from the entry.
+        1 target based on block height.
         """
         base_height = position.base_block.height
         targets = TargetProvider._get_evenly_spaced_targets(
@@ -123,7 +123,7 @@ class TargetProvider:
     @staticmethod
     def default_t1_t2_only(position: Position) -> TargetPlan:
         """
-        2 evenly spaced targets. Spaced by 1 block height * target_coeff between them.
+        2 evenly spaced targets based on block height.
         """
         base_height = position.base_block.height
         targets = TargetProvider._get_evenly_spaced_targets(
@@ -135,7 +135,7 @@ class TargetProvider:
     @staticmethod
     def default_t1_t2_t3_only(position: Position) -> TargetPlan:
         """
-        3 evenly spaced targets. Spaced by 1 block height * target_coeff between them.
+        3 evenly spaced targets based on block height.
         """
         base_height = position.base_block.height
         targets = TargetProvider._get_evenly_spaced_targets(

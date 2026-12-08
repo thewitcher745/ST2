@@ -86,7 +86,7 @@ python run_forward.py --dry --config env_bat_files/.env.config.btc_1h -s symbols
 
 The CLI defaults `-t` to `15m` even when the selected configuration file specifies another timeframe. [Configuration precedence](docs/configuration.md#configuration-precedence) explains this and other override behavior.
 
-Before running a backtest, edit `BACKTEST_START_DATE`, `BACKTEST_END_DATE`, `symbols`, and `params_range_dict` in [run_backtest.py](run_backtest.py). The checked-in sweep contains **9,464 combinations**; reduce it for a first run. Dates and sweep ranges are configured in Python, rather than CLI flags.
+Before running a backtest, edit `BACKTEST_START_DATE`, `BACKTEST_END_DATE`, `symbols`, and `params_range_dict` in [run_backtest.py](run_backtest.py). Dates and sweep ranges are configured in Python, rather than CLI flags.
 
 ```bash
 python run_backtest.py --backtest_output_dir first_run

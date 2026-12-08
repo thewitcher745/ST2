@@ -70,7 +70,7 @@ params_range_dict = {
     "block_types": ["OB", "BB", "MB", "OB/BB", "OB/MB", "MB/BB", "OB/MB/BB"],
     "timeframe": ["15m", "30m", "1h", "4h"],
     "block_atr_filter_coeff": [0, 0.8, 1, 1.25, 1.5, 1.75, 2],
-    "target_coeff": [1, 1.5, 2, 2.5, 3],
+    "rr": [1, 1.5, 2, 3],
     "stoploss_coeff": [1, 1.5, 2, 2.5, 3],
     "max_bounces": [1, 2],
     "dynamic_leverage": [True, False],

@@ -15,7 +15,7 @@ Edit these variables in the runner:
 | `symbols` | Explicit list of Binance Futures symbols. This is independent of `-s`. |
 | `params_range_dict` | Configuration keys mapped to lists of values to sweep. |
 
-The current script uses January 1, 2026 through October 1, 2026, `XAUUSDT`, and a 9,464-case grid. A small first experiment could replace the grid with:
+The default script uses January 1 through December 1, 2026, `XAUUSDT`, and a 15,680-case grid. Each `rr` value is tested with every `stoploss_coeff` value. The target multiplier is `stoploss_coeff * rr`, so `rr=2` places the first target twice as far from entry as the initial stop when both exits use the same distance basis. A small first experiment could replace the grid with:
 
 ```python
 params_range_dict = {
@@ -24,7 +24,7 @@ params_range_dict = {
     "block_types": ["OB", "OB/BB"],
     "target_setup_function": ["default_t1_only"],
     "stoploss_setup_function": ["default"],
-    "target_coeff": [1.0, 1.5],
+    "rr": [1.0, 1.5],
     "stoploss_coeff": [1.0],
     "max_bounces": [1],
 }
@@ -36,7 +36,7 @@ That grid contains four combinations. Parameters absent from the grid retain the
 python run_backtest.py --backtest_output_dir first_run
 ```
 
-No Telegram messages are sent by this entry point. There are no CLI start/end date or sweep-range options; edit the script. The runner executes at module level, so importing `run_backtest` also launches its experiment. Import the classes under `src/backtest/` when writing a separate analysis script.
+No Telegram messages are sent by this entry point. There are no CLI start/end date or sweep-range options; edit the script or import and call `run_sweep` with parameter overrides.
 
 ## Compare positions before and after the ATR filter
 

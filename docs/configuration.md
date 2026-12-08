@@ -62,7 +62,7 @@ The values in this table reflect the root [.env.config](../.env.config).
 | --- | --- | --- | --- |
 | `target_setup_function` | string | `atr` | Method name in `TargetProvider`; see [all target methods](positions.md#all-target-methods). |
 | `stoploss_setup_function` | string | `atr` | Method name in `StoplossProvider`; see [all stop methods](positions.md#all-stop-methods). |
-| `target_coeff` | float | `1` | Multiplier for target spacing, or for the single target's distance in ATR mode. |
+| `rr` | float | `1` | Reward divided by risk at the first target when both exits use the same distance basis. Use a finite, positive value. |
 | `stoploss_coeff` | float | `1.5` | Multiplier for the initial stop distance from entry. |
 | `max_bounces` | integer | `2` | Maximum total position attempts from a block, including the initial attempt. |
 | `bounce_target_threshold` | integer | `1` | Target number that allows the next bounce; use `1..target_count`. |
@@ -73,28 +73,28 @@ The values in this table reflect the root [.env.config](../.env.config).
 
 Target and stop method names are resolved with `getattr`; a typo fails when a position is constructed. ATR methods require both setup functions to be `atr` and both exit distances to be finite and positive. Other methods do not comprehensively validate coefficient signs, bounce settings, or method combinations. Use positive coefficients, positive capital and leverage, and a bounce threshold within the selected target count.
 
-For example, configure ATR filtering and exits with a 2:1 reward/risk ratio:
+The target multiplier is `stoploss_coeff * rr`. To migrate a config that used a separate target multiplier, divide that multiplier by `stoploss_coeff`. If the config used the earlier convention where targets divided by `rr`, take the reciprocal of its old `rr` to preserve target distances. For example, `stoploss_coeff=1.5` and `rr=2` place the ATR target twice as far from entry as the stop (2:1 reward to risk):
 
 ```dotenv
 block_atr_filter_coeff=1.5
-target_coeff=3
+rr=2
 stoploss_coeff=1.5
 target_setup_function="atr"
 stoploss_setup_function="atr"
 ```
 
-ATR here means the arithmetic average of the individual `high - low` ranges of the 14 candles strictly before each base candle. It excludes the base candle, previous-close gap adjustments, and smoothing. Both structure engines use the same calculation. The `atr` methods place one full-quantity target at `ATR * target_coeff` and a fixed stop at `ATR * stoploss_coeff` from entry. Small-block refinement does not apply. Use `bounce_target_threshold=1` with this single-target plan.
+ATR here means the arithmetic average of the individual `high - low` ranges of the 14 candles strictly before each base candle. It excludes the base candle, previous-close gap adjustments, and smoothing. Both structure engines use the same calculation. The `atr` methods place one full-quantity target at `ATR * (stoploss_coeff * rr)` and a fixed stop at `ATR * stoploss_coeff` from entry. Small-block refinement does not apply. Use `bounce_target_threshold=1` with this single-target plan.
 
 The minimum/maximum percentage-height filters still apply alongside `block_atr_filter_coeff`. Fewer than 14 prior candles, nonfinite or negative historical ranges, or a zero average make ATR unavailable; those candidates are excluded when ATR filtering or exits are enabled. Set `block_atr_filter_coeff=0` to disable the ATR height filter.
 
-`run_backtest.py` also overrides target and stop methods through its `params_range_dict`. To backtest ATR exits, select both ATR methods there and sweep their coefficients, for example:
+`run_backtest.py` also overrides target and stop methods through its `params_range_dict`. To backtest ATR exits, select both ATR methods there and sweep `rr` and `stoploss_coeff`, for example:
 
 ```python
 params_range_dict = {
     "target_setup_function": ["atr"],
     "stoploss_setup_function": ["atr"],
     "block_atr_filter_coeff": [1.5],
-    "target_coeff": [2.0, 3.0],
+    "rr": [1, 1.5, 2, 3],
     "stoploss_coeff": [1.0, 1.5, 2.0],
 }
 ```
@@ -168,19 +168,21 @@ Cancel mode bypasses normal channel confirmation and cleanup. Its send loop does
 
 All supplied presets currently select `pine_replay`, `lag=9`, `fib_factor=0.33`, `price_close` waiting, and `level_block` preformation checking. The table records their main differences; linked files contain the full target/stop method choices.
 
-| Strategy file | Timeframe to pass | Blocks | Targets | Target coefficient | Stop coefficient | Max attempts |
+| Strategy file | Timeframe to pass | Blocks | Targets | `rr` | Stop coefficient | Max attempts |
 | --- | --- | --- | --- | --- | --- | --- |
-| [.env.config.base](../env_bat_files/.env.config.base) | `15m` | `OB/BB/MB` | 4 | 1 | 1.5 | 3 |
-| [.env.config.crypto](../env_bat_files/.env.config.crypto) | `15m` | `OB/BB/MB` | 4 | 1 | 1.5 | 1 |
-| [.env.config.btc_1h](../env_bat_files/.env.config.btc_1h) | `1h` | `OB` | 3 | 1.75 | 1.6 | 1 |
-| [.env.config.btc_30m](../env_bat_files/.env.config.btc_30m) | `30m` | `OB/BB` | 1 | 3 | 1.5 | 1 |
-| [.env.config.gold_15m](../env_bat_files/.env.config.gold_15m) | `15m` | `MB/BB` | 1 | 3 | 1.5 | 2 |
-| [.env.config.gold_30m](../env_bat_files/.env.config.gold_30m) | `30m` | `OB/BB` | 4 | 1.3 | 1.4 | 2 |
-| [.env.config.gold_1h](../env_bat_files/.env.config.gold_1h) | `1h` | `OB` | 1 | 3 | 2 | 1 |
-| [.env.config.gold_1h_2tp](../env_bat_files/.env.config.gold_1h_2tp) | `1h` | `OB/BB` | 2 | 3 | 2.75 | 2 |
-| [.env.config.gold_4h](../env_bat_files/.env.config.gold_4h) | `4h` | `OB/MB/BB` | 4 | 0.9 | 0.9 | 2 |
-| [.env.config.silver_1h](../env_bat_files/.env.config.silver_1h) | `1h` | `OB` | 3 | 1.1 | 1.1 | 2 |
-| [.env.config.test_dev](../env_bat_files/.env.config.test_dev) | `15m` | `OB/BB/MB` | 4 | 1 | 1.5 | 3 |
+| [.env.config.base](../env_bat_files/.env.config.base) | `15m` | `OB/BB/MB` | 4 | 1.5 | 1.5 | 3 |
+| [.env.config.crypto](../env_bat_files/.env.config.crypto) | `15m` | `OB/BB/MB` | 4 | 1.5 | 1.5 | 1 |
+| [.env.config.btc_1h](../env_bat_files/.env.config.btc_1h) | `1h` | `OB` | 3 | 0.914286 | 1.6 | 1 |
+| [.env.config.btc_30m](../env_bat_files/.env.config.btc_30m) | `30m` | `OB` | 1 | 0.5 | 1 | 2 |
+| [.env.config.btc_30m_atr](../env_bat_files/.env.config.btc_30m_atr) | `30m` | `OB/BB/MB` | 1 | 0.5 | 1.5 | 1 |
+| [.env.config.gold_15m](../env_bat_files/.env.config.gold_15m) | `15m` | `OB/BB` | 1 | 1 | 2 | 1 |
+| [.env.config.gold_30m](../env_bat_files/.env.config.gold_30m) | `30m` | `OB/BB` | 4 | 1.076923 | 1.4 | 2 |
+| [.env.config.gold_1h](../env_bat_files/.env.config.gold_1h) | `1h` | `OB` | 1 | 0.666667 | 2 | 1 |
+| [.env.config.gold_1h_2tp](../env_bat_files/.env.config.gold_1h_2tp) | `1h` | `OB/BB` | 2 | 0.916667 | 2.75 | 2 |
+| [.env.config.gold_4h](../env_bat_files/.env.config.gold_4h) | `4h` | `OB/MB/BB` | 4 | 1 | 0.9 | 2 |
+| [.env.config.silver_1h](../env_bat_files/.env.config.silver_1h) | `1h` | `OB` | 3 | 1 | 1.1 | 2 |
+| [.env.config.test_dev](../env_bat_files/.env.config.test_dev) | `15m` | `OB/BB/MB` | 4 | 1.5 | 1.5 | 3 |
+| [.env.config.xau_15m_atr](../env_bat_files/.env.config.xau_15m_atr) | `15m` | `OB/BB/MB` | 1 | 0.5 | 1.5 | 2 |
 
 The root strategy file allows two attempts, while `.env.config.base` allows three. `test_dev` allows a zero minimum block height and uses five days of startup history, but its name alone does not set `dev=True`.
 

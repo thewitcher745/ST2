@@ -8,7 +8,7 @@ CONFIG_SCHEMA = {
     "zigzag_method": str,
     "structure_engine": str,
     "timeframe": str,
-    "target_coeff": float,
+    "rr": float,
     "stoploss_coeff": float,
     "block_atr_filter_coeff": float,
     "target_setup_function": str,

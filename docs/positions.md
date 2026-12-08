@@ -39,11 +39,12 @@ refinement_height = M * refined_block_height_percentage / 100
 effective_height = refinement_height if 0 <= block.height_percentage < threshold
                    else H
 
-Long target i  = entry + i * effective_height * target_coeff
-Short target i = entry - i * effective_height * target_coeff
+target_spacing = effective_height * (stoploss_coeff * rr)
+Long target i  = entry + i * target_spacing
+Short target i = entry - i * target_spacing
 ```
 
-Targets are numbered from 1. Refinement changes planned distances; it does not resize the zone or bypass minimum/maximum block-height filters. Target and stop methods select refinement independently, so a configuration can use actual-height targets and refined-height stops, or the reverse.
+Targets are numbered from 1. When the target and stop use the same effective height, `rr` is the T1 distance divided by the initial stop distance. With `rr=2`, T1 is twice as far from entry as the stop. Refinement changes planned distances; it does not resize the zone or bypass minimum/maximum block-height filters. Target and stop methods select refinement independently, so the actual reward-to-risk ratio can differ from `rr` if their effective heights differ.
 
 ## All target methods
 
@@ -104,7 +105,7 @@ Select `atr` for both `target_setup_function` and `stoploss_setup_function`. Eac
 
 ```text
 A = sum(high[i] - low[i] for i in base_index-14 .. base_index-1) / 14
-target_distance = A * target_coeff
+target_distance = A * (stoploss_coeff * rr)
 stop_distance = A * stoploss_coeff
 
 Long:  target = entry + target_distance, stop = entry - stop_distance
@@ -113,13 +114,13 @@ Short: target = entry - target_distance, stop = entry + stop_distance
 
 This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. It uses the full wick-to-wick base-candle height for the independent admission rule `height > A * block_atr_filter_coeff`; setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
 
-The plan exits all quantity at one target and keeps one fixed stop. Reward/risk is `target_coeff / stoploss_coeff`. Small-block refinement does not apply. Mixed ATR and height-based method selection, invalid exit distances, and missing ATR raise `ValueError` when a position is constructed directly. Normal block admission excludes candidates without usable ATR before constructing a position.
+The plan exits all quantity at one target and keeps one fixed stop. Reward divided by risk is `rr`. Small-block refinement does not apply. Mixed ATR and height-based method selection, invalid exit distances, and missing ATR raise `ValueError` when a position is constructed directly. Normal block admission excludes candidates without usable ATR before constructing a position.
 
 Preformation checks using `level_stoploss` and activation checks use the same ATR stop. Later bounces reuse the original block's ATR. Set `bounce_target_threshold=1` for the single-target plan.
 
 ## Example
 
-Consider a bullish block from `99` to `100`, so entry is `100`, height is `1`, and midpoint is `99.5`. With `target_coeff=1`, four default targets, `stoploss_coeff=1.5`, and breakeven at T1:
+Consider a bullish block from `99` to `100`, so entry is `100`, height is `1`, and midpoint is `99.5`. With `rr` set to two thirds, four default targets, `stoploss_coeff=1.5`, and breakeven at T1:
 
 ```text
 Targets: 101, 102, 103, 104
