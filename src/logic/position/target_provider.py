@@ -26,8 +26,8 @@ class TargetPlan:
 class TargetProvider:
     @staticmethod
     def atr(position: Position) -> TargetPlan:
-        """Exit all quantity at one target based on prior ATR."""
-        distance = position.base_block.prior_atr * config.stoploss_coeff * config.rr
+        """Exit all quantity at one target based on the base candle ATR."""
+        distance = position.base_block.base_candle_atr * config.stoploss_coeff * config.rr
         if not isfinite(distance) or distance <= 0:
             raise ValueError("ATR target distance must be finite and positive.")
         target = (

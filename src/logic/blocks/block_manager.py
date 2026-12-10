@@ -24,9 +24,10 @@ def is_block_atr_valid(block: Block) -> bool:
     atr_exits = "atr" in (config.target_setup_function, config.stoploss_setup_function)
     if coeff == 0 and not atr_exits:
         return True
-    if block.prior_atr is None or not isfinite(block.prior_atr) or block.prior_atr <= 0:
+    base_candle_atr = block.base_candle_atr
+    if base_candle_atr is None or not isfinite(base_candle_atr) or base_candle_atr <= 0:
         return False
-    return coeff == 0 or block.height > block.prior_atr * coeff
+    return coeff == 0 or block.height > base_candle_atr * coeff
 
 
 def is_block_height_percentage_valid(block: Block):
@@ -211,7 +212,7 @@ class BlockManager:
         formation_index: int,
     ) -> None:
         """Prepare and filter candidates identically for both structure engines."""
-        block.prior_atr = klines_data.calculate_atr_before(block.base_candle_index)
+        block.base_candle_atr = klines_data.calculate_base_candle_atr(block.base_candle_index)
         atr_valid = is_block_atr_valid(block)
         # Stop-based preformation needs a position; retain structural history when
         # its ATR is unavailable. Other preformation checks can still run normally.
@@ -219,7 +220,7 @@ class BlockManager:
             config.block_preformation_check_method == "level_stoploss"
             and "atr" in (config.target_setup_function, config.stoploss_setup_function)
         )
-        if block.prior_atr is None and atr_preformation:
+        if block.base_candle_atr is None and atr_preformation:
             self.all_potential_blocks[block.direction].append(block)
             return
         if not is_block_preformation_valid(

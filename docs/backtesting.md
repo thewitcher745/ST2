@@ -60,7 +60,7 @@ Reports are written under `outputs/atr_filter_comparisons/<timestamp>/`, or the 
 | --- | --- |
 | `summary.csv` | Before/after counts, removals, and pass percentages by symbol and long/short direction, plus overall totals. |
 | `comparison.png` | Before/after position and entered-trade counts with pass percentages. |
-| `positions_before.csv`, `positions_after.csv` | Individual attempts, block heights, prior ATR, height/ATR ratios, required heights, pass status, and simulation outcomes. |
+| `positions_before.csv`, `positions_after.csv` | Individual attempts, block heights, base candle ATR, height/ATR ratios, required heights, pass status, and simulation outcomes. |
 | `blocks_before.csv`, `blocks_after.csv` | Accepted blocks before/after the filter, with the same ATR diagnostics. |
 | `config.json` | Selected strategy settings, data sources, coefficient, and percentage definitions. |
 

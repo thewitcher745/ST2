@@ -52,7 +52,7 @@ Set `target_setup_function` to a method in [TargetProvider](../src/logic/positio
 
 | Method | Targets | Height basis | Exit shares |
 | --- | --- | --- | --- |
-| `atr` | T1 | Prior 14-candle average range | 100% at T1; paired with stop method `atr` |
+| `atr` | T1 | 14-candle average range ending at the base | 100% at T1; paired with stop method `atr` |
 | `default` | T1–T4 | Actual block height | 25% each |
 | `default_t1_only` | T1 | Actual block height | 100% at T1 |
 | `default_t1_t2_only` | T1–T2 | Actual block height | 50% each |
@@ -81,7 +81,7 @@ The stop array is a schedule indexed by the number of targets already reached: `
 
 | Method | Initial distance basis | Later behavior |
 | --- | --- | --- |
-| `atr` | Prior 14-candle average range | Fixed stop; paired with target method `atr`. |
+| `atr` | 14-candle average range ending at the base | Fixed stop; paired with target method `atr`. |
 | `default` | Actual block height | Keep the initial stop. |
 | `trailing_breakeven_t1` | Actual block height | Move to entry after T1. |
 | `trailing_breakeven_t2` | Actual block height | Move to entry after T2. |
@@ -101,10 +101,10 @@ These are discrete breakeven schedules; they do not continuously trail market pr
 
 ## ATR exits
 
-Select `atr` for both `target_setup_function` and `stoploss_setup_function`. Each block stores `prior_atr`, calculated once from the 14 candles strictly before its base candle:
+Select `atr` for both `target_setup_function` and `stoploss_setup_function`. Each block stores `base_candle_atr`, calculated once from its base candle and the 13 candles immediately before it:
 
 ```text
-A = sum(high[i] - low[i] for i in base_index-14 .. base_index-1) / 14
+A = sum(high[i] - low[i] for i in base_index-13 .. base_index) / 14
 target_distance = A * (stoploss_coeff * rr)
 stop_distance = A * stoploss_coeff
 
@@ -112,7 +112,7 @@ Long:  target = entry + target_distance, stop = entry - stop_distance
 Short: target = entry - target_distance, stop = entry + stop_distance
 ```
 
-This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. It uses the full wick-to-wick base-candle height for the independent admission rule `height > A * block_atr_filter_coeff`; setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
+This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. The admission rule compares the full wick-to-wick base-candle height against that average: `height > A * block_atr_filter_coeff`. Setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
 
 The plan exits all quantity at one target and keeps one fixed stop. Reward divided by risk is `rr`. Small-block refinement does not apply. Mixed ATR and height-based method selection, invalid exit distances, and missing ATR raise `ValueError` when a position is constructed directly. Normal block admission excludes candidates without usable ATR before constructing a position.
 

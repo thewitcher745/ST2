@@ -16,18 +16,18 @@ class KLinesData:
         self.close: NDArray[float64] = array(klines_df.close)
         self.length = len(self.close)
 
-    def calculate_atr_before(self, base_candle_index: int) -> float | None:
-        """Mean high-low range of the 14 candles strictly before the base candle.
+    def calculate_base_candle_atr(self, base_candle_index: int) -> float | None:
+        """Mean high-low range of the 14 candles ending at the base candle.
 
         This strategy uses individual candle ranges, without gap adjustments or
         Wilder smoothing. Incomplete, invalid, or zero-range history is unavailable.
         """
-        if not 14 <= base_candle_index < self.length:
+        if not 13 <= base_candle_index < self.length:
             return None
 
         ranges = (
-            self.high[base_candle_index - 14 : base_candle_index]
-            - self.low[base_candle_index - 14 : base_candle_index]
+            self.high[base_candle_index - 13 : base_candle_index + 1]
+            - self.low[base_candle_index - 13 : base_candle_index + 1]
         )
         if not isfinite(ranges).all() or (ranges < 0).any():
             return None
