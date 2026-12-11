@@ -31,7 +31,7 @@ class StoplossProvider:
             if position.type == "long"
             else position.entry + distance
         )
-        return array([stop], dtype=float64)
+        return array([stop] * config.target_count, dtype=float64)
 
     @staticmethod
     def _get_refined_base_height(position: Position) -> float:
@@ -49,6 +49,8 @@ class StoplossProvider:
 
     @staticmethod
     def get_stoplosses(position: Position) -> NDArray[float64]:
+        if config.target_count < 1:
+            raise ValueError("target_count must be a positive integer.")
         method = config.stoploss_setup_function
         return getattr(StoplossProvider, method)(position)
 
@@ -60,7 +62,7 @@ class StoplossProvider:
         base_height = position.base_block.height
         stoploss_coeff = config.stoploss_coeff
         # Length is number of targets - 1, plus one for the entry, so length of targets
-        sl_array_length = len(position.targets)
+        sl_array_length = config.target_count
 
         # sl_0 is the stoploss as calculated from the block height and stoploss_coeff, no
         # other modification applied.
@@ -81,7 +83,7 @@ class StoplossProvider:
         base_height = position.base_block.height
         stoploss_coeff = config.stoploss_coeff
         # Length is number of targets - 1, plus one for the entry, so length of targets
-        sl_array_length = len(position.targets)
+        sl_array_length = config.target_count
 
         # sl_0 is the stoploss as calculated from the block height and stoploss_coeff, no
         # other modification applied.
@@ -102,7 +104,7 @@ class StoplossProvider:
         base_height = position.base_block.height
         stoploss_coeff = config.stoploss_coeff
         # Length is number of targets - 1, plus one for the entry, so length of targets
-        sl_array_length = len(position.targets)
+        sl_array_length = config.target_count
 
         # sl_0 is the stoploss as calculated from the block height and stoploss_coeff, no
         # other modification applied.
@@ -111,7 +113,10 @@ class StoplossProvider:
         else:
             sl_0 = position.entry + stoploss_coeff * base_height
 
-        stoplosses = array([sl_0, sl_0] + [position.entry] * (sl_array_length - 2))
+        initial_count = min(2, sl_array_length)
+        stoplosses = array(
+            [sl_0] * initial_count + [position.entry] * (sl_array_length - initial_count)
+        )
 
         return stoplosses
 
@@ -126,7 +131,7 @@ class StoplossProvider:
         """
         stoploss_coeff = config.stoploss_coeff
 
-        sl_array_length = len(position.targets)
+        sl_array_length = config.target_count
         base_height = StoplossProvider._get_refined_base_height(position)
 
         if position.type == "long":
@@ -151,7 +156,7 @@ class StoplossProvider:
         """
         stoploss_coeff = config.stoploss_coeff
 
-        sl_array_length = len(position.targets)
+        sl_array_length = config.target_count
         base_height = StoplossProvider._get_refined_base_height(position)
 
         if position.type == "long":
@@ -176,7 +181,7 @@ class StoplossProvider:
         """
         stoploss_coeff = config.stoploss_coeff
 
-        sl_array_length = len(position.targets)
+        sl_array_length = config.target_count
         base_height = StoplossProvider._get_refined_base_height(position)
 
         if position.type == "long":
@@ -184,6 +189,9 @@ class StoplossProvider:
         else:
             sl_0 = position.entry + stoploss_coeff * base_height
 
-        stoplosses = array([sl_0, sl_0] + [position.entry] * (sl_array_length - 2))
+        initial_count = min(2, sl_array_length)
+        stoplosses = array(
+            [sl_0] * initial_count + [position.entry] * (sl_array_length - initial_count)
+        )
 
         return stoplosses

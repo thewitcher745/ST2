@@ -11,7 +11,7 @@ CONFIG_SCHEMA = {
     "rr": float,
     "stoploss_coeff": float,
     "block_atr_filter_coeff": float,
-    "target_setup_function": str,
+    "target_count": int,
     "stoploss_setup_function": str,
     "min_block_height_percentage": float,
     "max_block_height_percentage": float,

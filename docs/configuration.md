@@ -60,9 +60,9 @@ The values in this table reflect the root [.env.config](../.env.config).
 
 | Key | Type | Shared value | Meaning |
 | --- | --- | --- | --- |
-| `target_setup_function` | string | `atr` | Method name in `TargetProvider`; see [all target methods](positions.md#all-target-methods). |
+| `target_count` | integer | `4` | Number of targets and corresponding stop slots; see [target count and exit shares](positions.md#target-count-and-exit-shares). |
 | `stoploss_setup_function` | string | `atr` | Method name in `StoplossProvider`; see [all stop methods](positions.md#all-stop-methods). |
-| `rr` | float | `1` | Reward divided by risk at the first target when both exits use the same distance basis. Use a finite, positive value. |
+| `rr` | float | `1` | Reward divided by the initial risk at the first target. Use a finite, positive value. |
 | `stoploss_coeff` | float | `1.5` | Multiplier for the initial stop distance from entry. |
 | `max_bounces` | integer | `2` | Maximum total position attempts from a block, including the initial attempt. |
 | `bounce_target_threshold` | integer | `1` | Target number that allows the next bounce; use `1..target_count`. |
@@ -71,27 +71,27 @@ The values in this table reflect the root [.env.config](../.env.config).
 | `dynamic_leverage` | bool | `true` | Choose leverage per position from its initial stop distance as a percentage of entry. See [position sizing](positions.md). |
 | `leverage_type` | string | `cross` | Label in Telegram messages, typically `cross` or `isolated`. |
 
-Target and stop method names are resolved with `getattr`; a typo fails when a position is constructed. ATR methods require both setup functions to be `atr` and both exit distances to be finite and positive. Other methods do not comprehensively validate coefficient signs, bounce settings, or method combinations. Use positive coefficients, positive capital and leverage, and a bounce threshold within the selected target count.
+The stop method name is resolved with `getattr`; a typo fails when a position is constructed. Use a positive target count, positive coefficients, positive capital and leverage, and a bounce threshold within the selected target count.
 
-The target multiplier is `stoploss_coeff * rr`. To migrate a config that used a separate target multiplier, divide that multiplier by `stoploss_coeff`. If the config used the earlier convention where targets divided by `rr`, take the reciprocal of its old `rr` to preserve target distances. For example, `stoploss_coeff=1.5` and `rr=2` place the ATR target twice as far from entry as the stop (2:1 reward to risk):
+Target spacing is `abs(entry - initial_stop) * rr`. For example, `stoploss_coeff=1.5` and `rr=2` place the first target twice as far from entry as the stop (2:1 reward to risk):
 
 ```dotenv
 block_atr_filter_coeff=1.5
 rr=2
 stoploss_coeff=1.5
-target_setup_function="atr"
+target_count=1
 stoploss_setup_function="atr"
 ```
 
-ATR here means the arithmetic average of the individual `high - low` ranges of the base candle and the 13 candles immediately before it. It uses no previous-close gap adjustments or smoothing. Both structure engines use the same calculation. The `atr` methods place one full-quantity target at `ATR * (stoploss_coeff * rr)` and a fixed stop at `ATR * stoploss_coeff` from entry. Small-block refinement does not apply. Use `bounce_target_threshold=1` with this single-target plan.
+ATR here means the arithmetic average of the individual `high - low` ranges of the base candle and the 13 candles immediately before it. It uses no previous-close gap adjustments or smoothing. Both structure engines use the same calculation. The `atr` stop method places a fixed stop at `ATR * stoploss_coeff` from entry and works with any target count. Small-block refinement does not apply. Use `bounce_target_threshold=1` with a single target.
 
 The minimum/maximum percentage-height filters still apply alongside `block_atr_filter_coeff`. Fewer than 13 candles before the base, nonfinite or negative ranges in the window, or a zero average make ATR unavailable; those candidates are excluded when ATR filtering or exits are enabled. Set `block_atr_filter_coeff=0` to disable the ATR height filter.
 
-`run_backtest.py` also overrides target and stop methods through its `params_range_dict`. To backtest ATR exits, select both ATR methods there and sweep `rr` and `stoploss_coeff`, for example:
+`run_backtest.py` also overrides target and stop methods through its `params_range_dict`. To backtest ATR exits, select a target count and the ATR stop there, then sweep `rr` and `stoploss_coeff`, for example:
 
 ```python
 params_range_dict = {
-    "target_setup_function": ["atr"],
+    "target_count": [1],
     "stoploss_setup_function": ["atr"],
     "block_atr_filter_coeff": [1.5],
     "rr": [1, 1.5, 2, 3],

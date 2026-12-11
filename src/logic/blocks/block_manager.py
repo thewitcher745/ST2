@@ -21,8 +21,7 @@ def is_block_atr_valid(block: Block) -> bool:
     coeff = config.block_atr_filter_coeff
     if not isfinite(coeff) or coeff < 0:
         raise ValueError("block_atr_filter_coeff must be finite and nonnegative.")
-    atr_exits = "atr" in (config.target_setup_function, config.stoploss_setup_function)
-    if coeff == 0 and not atr_exits:
+    if coeff == 0:
         return True
     base_candle_atr = block.base_candle_atr
     if base_candle_atr is None or not isfinite(base_candle_atr) or base_candle_atr <= 0:
@@ -212,13 +211,15 @@ class BlockManager:
         formation_index: int,
     ) -> None:
         """Prepare and filter candidates identically for both structure engines."""
-        block.base_candle_atr = klines_data.calculate_base_candle_atr(block.base_candle_index)
+        block.base_candle_atr = klines_data.calculate_base_candle_atr(
+            block.base_candle_index
+        )
         atr_valid = is_block_atr_valid(block)
         # Stop-based preformation needs a position; retain structural history when
         # its ATR is unavailable. Other preformation checks can still run normally.
         atr_preformation = (
             config.block_preformation_check_method == "level_stoploss"
-            and "atr" in (config.target_setup_function, config.stoploss_setup_function)
+            and config.stoploss_setup_function == "atr"
         )
         if block.base_candle_atr is None and atr_preformation:
             self.all_potential_blocks[block.direction].append(block)

@@ -57,8 +57,9 @@ class Position:
         if add_to_block:
             self.base_block.positions.append(self)
 
-        self.setup_targets()
         self.setup_stoplosses()
+        self.setup_targets()
+
         self.leverage = get_leverage(self)
 
     def __eq__(self, other):
@@ -78,11 +79,8 @@ class Position:
         self.target_quantity_weights = target_plan.quantity_weights
 
     def setup_stoplosses(self):
-        """
-        This method uses an external module to set up the stoplosses, one per target
-        """
-        stoplosses = StoplossProvider.get_stoplosses(self)
-        self.stoplosses = stoplosses
+        """Set one stop per target before calculating target prices."""
+        self.stoplosses = StoplossProvider.get_stoplosses(self)
 
     def to_dict(self) -> dict:
         return {

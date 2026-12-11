@@ -32,39 +32,25 @@ A missing, zero, or invalid stop distance uses the configured `leverage`. With t
 
 Let `H = block.high - block.low` and `M = (block.high + block.low) / 2`.
 
-Default target methods use `H`. Refined methods substitute a minimum distance base for blocks below `refined_block_height_percentage`:
+Default stop methods use `H`. Refined stop methods substitute a minimum distance base for blocks below `refined_block_height_percentage`:
 
 ```text
 refinement_height = M * refined_block_height_percentage / 100
 effective_height = refinement_height if 0 <= block.height_percentage < threshold
                    else H
 
-target_spacing = effective_height * (stoploss_coeff * rr)
+target_spacing = abs(entry - initial_stop) * rr
 Long target i  = entry + i * target_spacing
 Short target i = entry - i * target_spacing
 ```
 
-Targets are numbered from 1. When the target and stop use the same effective height, `rr` is the T1 distance divided by the initial stop distance. With `rr=2`, T1 is twice as far from entry as the stop. Refinement changes planned distances; it does not resize the zone or bypass minimum/maximum block-height filters. Target and stop methods select refinement independently, so the actual reward-to-risk ratio can differ from `rr` if their effective heights differ.
+Targets are numbered from 1. With `rr=2`, T1 is twice as far from entry as the initial stop. Refinement changes the stop distance and therefore the target spacing; it does not resize the zone or bypass minimum/maximum block-height filters.
 
-## All target methods
+## Target count and exit shares
 
-Set `target_setup_function` to a method in [TargetProvider](../src/logic/position/target_provider.py).
+Set `target_count` to a positive integer. Both providers use that count. For example, with `target_count=3`, the stop schedule has three slots and each target exits one third of the position.
 
-| Method | Targets | Height basis | Exit shares |
-| --- | --- | --- | --- |
-| `atr` | T1 | 14-candle average range ending at the base | 100% at T1; paired with stop method `atr` |
-| `default` | T1–T4 | Actual block height | 25% each |
-| `default_t1_only` | T1 | Actual block height | 100% at T1 |
-| `default_t1_t2_only` | T1–T2 | Actual block height | 50% each |
-| `default_t1_t2_t3_only` | T1–T3 | Actual block height | One third each |
-| `default_t1_half_rest_even` | T1–T4 | Actual block height | 50% at T1; one sixth at each later target |
-| `small_blocks_refined` | T1–T4 | Refined minimum height | 25% each |
-| `small_blocks_refined_t1_only` | T1 | Refined minimum height | 100% at T1 |
-| `small_blocks_refined_t1_t2_only` | T1–T2 | Refined minimum height | 50% each |
-| `small_blocks_refined_t1_t2_t3_only` | T1–T3 | Refined minimum height | One third each |
-| `small_blocks_refined_t1_half_rest_even` | T1–T4 | Refined minimum height | 50% at T1; one sixth at each later target |
-
-Target methods return a `TargetPlan` containing `prices` and `quantity_weights`. Weights are relative: `[3, 1, 1, 1]` normalizes to `[1/2, 1/6, 1/6, 1/6]`. Equal-share plans use all-one weights. Before calculating the financial outcome of an exited position, the simulator requires a nonempty weight array, one weight per target, and positive weights.
+[TargetProvider](../src/logic/position/target_provider.py) returns a `TargetPlan` containing `prices` and equal `quantity_weights`. Before calculating the financial outcome of an exited position, the simulator requires a nonempty weight array, one weight per target, and positive weights.
 
 These weights affect **backtest profit calculations**. Telegram messages list target prices but do not serialize target quantity percentages; configure downstream allocation separately if you want execution to match weighted simulations.
 
@@ -81,7 +67,7 @@ The stop array is a schedule indexed by the number of targets already reached: `
 
 | Method | Initial distance basis | Later behavior |
 | --- | --- | --- |
-| `atr` | 14-candle average range ending at the base | Fixed stop; paired with target method `atr`. |
+| `atr` | 14-candle average range ending at the base | Keep the initial stop. |
 | `default` | Actual block height | Keep the initial stop. |
 | `trailing_breakeven_t1` | Actual block height | Move to entry after T1. |
 | `trailing_breakeven_t2` | Actual block height | Move to entry after T2. |
@@ -97,30 +83,30 @@ Breakeven at T1: [S0, entry, entry, entry]
 Breakeven at T2: [S0, S0, entry, entry]
 ```
 
-These are discrete breakeven schedules; they do not continuously trail market price. A breakeven trigger has an effect only if quantity remains after that target. Use T2 stop methods with at least two targets: their current implementation creates two initial stop slots even for a one-target plan.
+These are discrete breakeven schedules; they do not continuously trail market price. A breakeven trigger has an effect only if quantity remains after that target.
 
 ## ATR exits
 
-Select `atr` for both `target_setup_function` and `stoploss_setup_function`. Each block stores `base_candle_atr`, calculated once from its base candle and the 13 candles immediately before it:
+Select `atr` for `stoploss_setup_function` and choose any target count. Each block stores `base_candle_atr`, calculated once from its base candle and the 13 candles immediately before it:
 
 ```text
 A = sum(high[i] - low[i] for i in base_index-13 .. base_index) / 14
-target_distance = A * (stoploss_coeff * rr)
 stop_distance = A * stoploss_coeff
+target_spacing = abs(entry - initial_stop) * rr
 
-Long:  target = entry + target_distance, stop = entry - stop_distance
-Short: target = entry - target_distance, stop = entry + stop_distance
+Long:  initial_stop = entry - stop_distance
+Short: initial_stop = entry + stop_distance
 ```
 
 This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. The admission rule compares the full wick-to-wick base-candle height against that average: `height > A * block_atr_filter_coeff`. Setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
 
-The plan exits all quantity at one target and keeps one fixed stop. Reward divided by risk is `rr`. Small-block refinement does not apply. Mixed ATR and height-based method selection, invalid exit distances, and missing ATR raise `ValueError` when a position is constructed directly. Normal block admission excludes candidates without usable ATR before constructing a position.
+The stop stays fixed for the whole position. At T1, reward divided by risk is `rr`. Small-block refinement does not apply. An ATR stop requires a usable base candle ATR.
 
 Preformation checks using `level_stoploss` and activation checks use the same ATR stop. Later bounces reuse the original block's ATR. Set `bounce_target_threshold=1` for the single-target plan.
 
 ## Example
 
-Consider a bullish block from `99` to `100`, so entry is `100`, height is `1`, and midpoint is `99.5`. With `rr` set to two thirds, four default targets, `stoploss_coeff=1.5`, and breakeven at T1:
+Consider a bullish block from `99` to `100`, so entry is `100`, height is `1`, and midpoint is `99.5`. With `rr` set to two thirds, `target_count=4`, `stoploss_coeff=1.5`, and breakeven at T1:
 
 ```text
 Targets: 101, 102, 103, 104
@@ -129,15 +115,15 @@ Stops:   98.5 before T1, then 100
 
 With `usdt_per_trade=100` and a selected position leverage of `20`, notional is `2,000` and quantity is `20`.
 
-| Outcome | Equal quarters | T1 half, rest even |
-| --- | --- | --- |
-| Initial stop before T1 | `-30` USDT / `-30%` of margin | `-30` USDT / `-30%` |
-| T1, then breakeven stop | `+5` USDT / `+5%` | `+10` USDT / `+10%` |
-| All four targets | `+50` USDT / `+50%` | `+40` USDT / `+40%` |
+| Outcome | Equal quarters |
+| --- | --- |
+| Initial stop before T1 | `-30` USDT / `-30%` of margin |
+| T1, then breakeven stop | `+5` USDT / `+5%` |
+| All four targets | `+50` USDT / `+50%` |
 
 A stop at entry can still produce a profitable trade because some quantity has already exited at targets. With a fixed stop, hitting T1 can still leave the overall trade negative when the remaining quantity is stopped.
 
-For a smaller block from `99.8` to `100`, actual height is `0.2` and midpoint is `99.9`. A refinement threshold of `1` means the refined height is `0.999`; refined target and stop methods use that distance base instead of `0.2`.
+For a smaller block from `99.8` to `100`, actual height is `0.2` and midpoint is `99.9`. A refinement threshold of `1` means the refined height is `0.999`; refined stop methods use that distance base instead of `0.2`.
 
 ## Historical event processing
 

@@ -22,7 +22,7 @@ params_range_dict = {
     "structure_engine": ["pine_replay"],
     "timeframe": ["1h"],
     "block_types": ["OB", "OB/BB"],
-    "target_setup_function": ["default_t1_only"],
+    "target_count": [1],
     "stoploss_setup_function": ["default"],
     "rr": [1.0, 1.5],
     "stoploss_coeff": [1.0],

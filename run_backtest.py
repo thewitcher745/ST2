@@ -49,15 +49,7 @@ BACKTEST_END_DATE = "20261201"
 symbols = ["XAUUSDT"]
 
 params_range_dict = {
-    "target_setup_function": [
-        "atr",
-        # "small_blocks_refined_t1_only",
-        # "default_t1_only",
-        # "small_blocks_refined_t1_t2_only",
-        # "default_t1_t2_only",
-        # "small_blocks_refined_t1_t2_t3_only",
-        # "default_t1_t2_t3_only",
-    ],
+    "target_count": [1],
     "stoploss_setup_function": [
         "atr",
         # "small_blocks_refined_no_trailing",

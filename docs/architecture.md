@@ -70,7 +70,7 @@ The bootstrap creates runtime directories and missing templates without overwrit
 
 ## Extending the strategy
 
-**Add a target plan.** Add a static method to [TargetProvider](../src/logic/position/target_provider.py) that accepts a position and returns a `TargetPlan`. `_build_target_plan()` supplies equal weights when omitted. Return positive weights with one entry per price. Select the method by name in `target_setup_function`. The historical financial calculation uses its weights; Telegram formatting would need a separate change to publish those allocations.
+**Configure the target count.** Set `target_count` to a positive integer. The stop provider uses it to build the stop schedule. [TargetProvider](../src/logic/position/target_provider.py) uses it to build a `TargetPlan` from the initial stop and gives each target the same quantity weight. The historical financial calculation uses these weights.
 
 **Add a stop schedule.** Add a static method to [StoplossProvider](../src/logic/position/stoploss_provider.py) that returns one stop per target stage. Index zero is the initial stop. Update `MessageTemplate._create_trailing_setup_string()` if downstream signal text must describe the new behavior; it currently recognizes only fixed and the two breakeven triggers.
 
