@@ -7,7 +7,7 @@
 The parser's default `timeframe=15m` is applied after the file. Pass the intended interval explicitly:
 
 ```bash
-python run_forward.py --dry --config env_bat_files/.env.config.btc_1h -s symbols.csv -t 1h
+python run_forward.py --dry --config env_bat_files/.env.config.btc_30m -s symbols.csv -t 30m
 ```
 
 In backtesting, a `timeframe` entry in `params_range_dict` overrides both the file and CLI. See [precedence](configuration.md#configuration-precedence).

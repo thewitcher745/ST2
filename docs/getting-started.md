@@ -100,7 +100,7 @@ For actual publishing, fill in `.env.secret`, give the bot permission to post in
 Presets live in [env_bat_files](../env_bat_files/). For example:
 
 ```bash
-python run_forward.py --dry --config env_bat_files/.env.config.btc_1h -s symbols.csv -t 1h
+python run_forward.py --dry --config env_bat_files/.env.config.btc_30m -s symbols.csv -t 30m
 ```
 
 Supply `-t` explicitly: without it, the parser applies `15m` after loading the file, including a preset that says `1h`. A preset selects strategy parameters; the CSV still selects the symbols. The [preset reference](configuration.md#presets) lists the available files.

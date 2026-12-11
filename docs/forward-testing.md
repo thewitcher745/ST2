@@ -37,7 +37,7 @@ The bot must be able to post to the selected channel. Startup calls `getChat` to
 Example with a preset and an explicit channel override:
 
 ```bash
-python run_forward.py --config env_bat_files/.env.config.btc_1h -s symbols.csv -t 1h --cid -1000000000000
+python run_forward.py --config env_bat_files/.env.config.btc_30m -s symbols.csv -t 30m --cid -1000000000000
 ```
 
 Use your actual channel ID in place of the example. For reproducible run-directory identity, use standalone option tokens: the run-ID scanner does not recognize `--option=value`, although argparse accepts it.

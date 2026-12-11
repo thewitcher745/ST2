@@ -49,7 +49,7 @@ python run_atr_filter_comparison.py --symbols BTCUSDT XAUUSDT --atr-coeff 1.5
 Defaults are January 1 through October 1, 2026, the timeframe from the selected configuration, and cached files under `data/klines/default/`. The script uses local Feather files with the same exact symbol/timeframe/date filenames as `LocalDataProvider`. It reports a missing cache instead of downloading candles. To select another existing dataset or strategy:
 
 ```bash
-python run_atr_filter_comparison.py --symbols BTCUSDT --config env_bat_files/.env.config.btc_1h --timeframe 1h --start 20260101 --end 20261001 --atr-coeff 1.5
+python run_atr_filter_comparison.py --symbols BTCUSDT --config env_bat_files/.env.config.btc_30m --timeframe 30m --start 20260101 --end 20261001 --atr-coeff 1.25
 ```
 
 The console prints before, after, removed, and pass percentages for accepted blocks, generated positions, entered trades, and closed trades, per symbol and overall. **Position pass percentage is `100 * positions_after / positions_before`.** Generated positions include initial attempts, bounces, and setups that never entered. Entered and closed trades have separate percentages and denominators. A zero baseline displays `N/A`; overall percentages use summed counts rather than averaging per-symbol percentages. If ATR exits are selected, their history requirements still apply in the baseline with the height filter disabled.

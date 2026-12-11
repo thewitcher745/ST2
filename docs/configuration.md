@@ -170,21 +170,8 @@ All supplied presets currently select `pine_replay`, `lag=9`, `fib_factor=0.33`,
 
 | Strategy file | Timeframe to pass | Blocks | Targets | `rr` | Stop coefficient | Max attempts |
 | --- | --- | --- | --- | --- | --- | --- |
-| [.env.config.base](../env_bat_files/.env.config.base) | `15m` | `OB/BB/MB` | 4 | 1.5 | 1.5 | 3 |
-| [.env.config.crypto](../env_bat_files/.env.config.crypto) | `15m` | `OB/BB/MB` | 4 | 1.5 | 1.5 | 1 |
-| [.env.config.btc_1h](../env_bat_files/.env.config.btc_1h) | `1h` | `OB` | 3 | 0.914286 | 1.6 | 1 |
-| [.env.config.btc_30m](../env_bat_files/.env.config.btc_30m) | `30m` | `OB` | 1 | 0.5 | 1 | 2 |
-| [.env.config.btc_30m_atr](../env_bat_files/.env.config.btc_30m_atr) | `30m` | `OB/BB/MB` | 1 | 0.5 | 1.5 | 1 |
+| [.env.config.btc_30m](../env_bat_files/.env.config.btc_30m) | `30m` | `OB` | 1 | 2 | 1 | 2 |
 | [.env.config.gold_15m](../env_bat_files/.env.config.gold_15m) | `15m` | `OB/BB` | 1 | 1 | 2 | 1 |
-| [.env.config.gold_30m](../env_bat_files/.env.config.gold_30m) | `30m` | `OB/BB` | 4 | 1.076923 | 1.4 | 2 |
-| [.env.config.gold_1h](../env_bat_files/.env.config.gold_1h) | `1h` | `OB` | 1 | 0.666667 | 2 | 1 |
-| [.env.config.gold_1h_2tp](../env_bat_files/.env.config.gold_1h_2tp) | `1h` | `OB/BB` | 2 | 0.916667 | 2.75 | 2 |
-| [.env.config.gold_4h](../env_bat_files/.env.config.gold_4h) | `4h` | `OB/MB/BB` | 4 | 1 | 0.9 | 2 |
-| [.env.config.silver_1h](../env_bat_files/.env.config.silver_1h) | `1h` | `OB` | 3 | 1 | 1.1 | 2 |
-| [.env.config.test_dev](../env_bat_files/.env.config.test_dev) | `15m` | `OB/BB/MB` | 4 | 1.5 | 1.5 | 3 |
-| [.env.config.xau_15m_atr](../env_bat_files/.env.config.xau_15m_atr) | `15m` | `OB/BB/MB` | 1 | 0.5 | 1.5 | 2 |
-
-The root strategy file allows two attempts, while `.env.config.base` allows three. `test_dev` allows a zero minimum block height and uses five days of startup history, but its name alone does not set `dev=True`.
 
 ## Run IDs and local directories
 

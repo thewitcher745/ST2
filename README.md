@@ -81,7 +81,7 @@ This still fetches live data and writes signal state and chart snapshots. For a 
 To use a preset, pass its timeframe explicitly:
 
 ```bash
-python run_forward.py --dry --config env_bat_files/.env.config.btc_1h -s symbols.csv -t 1h
+python run_forward.py --dry --config env_bat_files/.env.config.btc_30m -s symbols.csv -t 30m
 ```
 
 The CLI defaults `-t` to `15m` even when the selected configuration file specifies another timeframe. [Configuration precedence](docs/configuration.md#configuration-precedence) explains this and other override behavior.
