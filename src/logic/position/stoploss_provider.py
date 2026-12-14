@@ -22,10 +22,17 @@ config = Config()
 class StoplossProvider:
     @staticmethod
     def atr(position: Position) -> NDArray[float64]:
-        """Set a fixed stop, base candle ATR * stoploss_coeff from entry."""
+        """Set a fixed ATR stop, correcting distances inside the block."""
+        correction_factor = config.atr_correction_factor
+        if not isfinite(correction_factor) or correction_factor <= 1:
+            raise ValueError("atr_correction_factor must be finite and greater than 1.")
         distance = position.base_block.base_candle_atr * config.stoploss_coeff
         if not isfinite(distance) or distance <= 0:
             raise ValueError("ATR stop distance must be finite and positive.")
+        if distance < position.base_block.height:
+            distance = position.base_block.height * correction_factor
+            if not isfinite(distance):
+                raise ValueError("Corrected ATR stop distance must be finite.")
         stop = (
             position.entry - distance
             if position.type == "long"

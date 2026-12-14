@@ -10,6 +10,7 @@ CONFIG_SCHEMA = {
     "timeframe": str,
     "rr": float,
     "stoploss_coeff": float,
+    "atr_correction_factor": float,
     "block_atr_filter_coeff": float,
     "target_count": int,
     "stoploss_setup_function": str,
