@@ -105,6 +105,12 @@ When `validation=True`, the message also includes the position ID, block activat
 
 One async send lock serializes messages across symbols. After a successful send, it waits `telegram_api_send_message_delay` seconds before releasing the lock. Retryable network failures use exponential backoff. HTTP errors such as invalid credentials, permissions, or rate-limit responses are raised rather than automatically retried by that retry loop.
 
+### Live account size
+
+With `dynamic_capital=true`, create `account_size_usdt.txt` in the project root and put a single positive USDT amount in it, such as `600`. The file is Git-ignored. The forward test reads it for each new signal ready to send and divides the adjusted margin by the current account size. For example, 12 USDT on a 600 USDT account adds `Amount: 2.0%` below leverage. Edits affect subsequent signals without a restart.
+
+If the file is missing, unreadable, or contains an invalid amount, the forward test logs a warning and retries pending signals on later recalculations while they remain eligible. Backtests and signals with `dynamic_capital=false` do not read this file.
+
 ## Saved state and restarts
 
 Signal state is stored in `data/state/<run_id>/<SYMBOL>.pickle`. It contains the current position set, first-run status, and sent-ID-to-message-ID mapping. The omitted-position debug set and process launch time are not persisted.

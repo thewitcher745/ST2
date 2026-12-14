@@ -4,13 +4,10 @@ from numpy import where, array
 from numpy.typing import NDArray
 
 from src.data_provider import KLinesData
-from src.config import Config
 from ..position.utils import change_directions_dict
 
 if TYPE_CHECKING:
     from src.logic import Position
-
-config = Config()
 
 
 class PositionSimulator:
@@ -385,7 +382,7 @@ class PositionSimulator:
         if not pos.exited:
             return
 
-        total_cap = config.usdt_per_trade * pos.leverage
+        total_cap = pos.margin_usdt * pos.leverage
         PositionSimulator._validate_target_quantity_weights(pos)
 
         total_qty = total_cap / pos.entry
@@ -404,7 +401,7 @@ class PositionSimulator:
         else:
             pos.net_profit = total_cap - delta
 
-        pos.percent_profit = (pos.net_profit / config.usdt_per_trade) * 100
+        pos.percent_profit = (pos.net_profit / pos.margin_usdt) * 100
 
     @staticmethod
     def _validate_target_quantity_weights(pos: Position):

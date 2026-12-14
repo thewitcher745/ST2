@@ -6,7 +6,7 @@ from pandas import Timestamp
 
 from .stoploss_provider import StoplossProvider
 from .target_provider import TargetProvider
-from .utils import get_leverage
+from .utils import get_leverage, get_margin_usdt
 from ..blocks.block import Block
 from src.utils import isoformat_none_or_timestamp
 
@@ -61,6 +61,7 @@ class Position:
         self.setup_targets()
 
         self.leverage = get_leverage(self)
+        self.margin_usdt = get_margin_usdt(self)
 
     def __eq__(self, other):
         if not isinstance(other, Position):
@@ -96,6 +97,7 @@ class Position:
             "full_target": self.full_target,
             "entry": self.entry,
             "leverage": self.leverage,
+            "margin_usdt": self.margin_usdt,
             "targets": self.targets,
             "target_quantity_weights": self.target_quantity_weights,
             "stoplosses": self.stoplosses,

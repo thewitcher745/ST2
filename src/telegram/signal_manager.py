@@ -1,6 +1,7 @@
 from pathlib import Path
 import pickle
 import logging
+from math import isfinite
 from httpx import HTTPStatusError
 from datetime import datetime, timedelta
 
@@ -13,6 +14,14 @@ logger = logging.getLogger("[SignalManager]")
 config = Config()
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+ACCOUNT_SIZE_PATH = BASE_DIR / "account_size_usdt.txt"
+
+
+def _read_account_size() -> float:
+    account_size = float(ACCOUNT_SIZE_PATH.read_text(encoding="utf-8-sig").strip())
+    if not isfinite(account_size) or account_size <= 0:
+        raise ValueError("Account size must be finite and positive.")
+    return account_size
 
 
 class SignalManager:
@@ -188,7 +197,29 @@ class SignalManager:
             if not self._is_signal_sendable(position, current_price):
                 continue
 
-            message_text = MessageTemplate.format_signal(position, self._symbol)
+            amount_percent = None
+            if config.dynamic_capital:
+                try:
+                    account_size = _read_account_size()
+                except (OSError, ValueError):
+                    logger.warning(
+                        "[%s] Keeping signals pending: %s must contain a positive USDT amount.",
+                        self._symbol,
+                        ACCOUNT_SIZE_PATH,
+                    )
+                    break
+                amount_percent = (position.margin_usdt / account_size) * 100
+                if not isfinite(amount_percent) or amount_percent <= 0:
+                    logger.warning(
+                        "[%s] Keeping signal %s pending: calculated account percentage is invalid.",
+                        self._symbol,
+                        position.id,
+                    )
+                    continue
+
+            message_text = MessageTemplate.format_signal(
+                position, self._symbol, amount_percent=amount_percent
+            )
 
             message_id = 0
 

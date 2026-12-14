@@ -13,6 +13,7 @@ chart.html
 !/run_backtest.py
 .env.misc.local
 .env.secret
+/account_size_usdt.txt
 /logs
 /env_bat_files/*.sh
 *.bat

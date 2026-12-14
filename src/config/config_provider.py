@@ -56,7 +56,9 @@ class Config:
     block_types: str
     max_bounces: int
     bounce_target_threshold: int
-    usdt_per_trade: float
+    base_capital_usdt: float = 10
+    dynamic_capital: bool
+    stop_loss_percent_of_base_capital: float = 30.0
     leverage: float
     dynamic_leverage: bool = True
     leverage_type: str

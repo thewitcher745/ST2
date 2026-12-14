@@ -67,9 +67,11 @@ The values in this table reflect the root [.env.config](../.env.config).
 | `atr_correction_factor` | float | `1.1` | For ATR stops inside the block, replace the stop distance with block height times this factor. Must be finite and greater than `1`; defaults to `1.1` when omitted. |
 | `max_bounces` | integer | `2` | Maximum total position attempts from a block, including the initial attempt. |
 | `bounce_target_threshold` | integer | `1` | Target number that allows the next bounce; use `1..target_count`. |
-| `usdt_per_trade` | float | `100` | Fixed margin amount per simulated position. |
+| `base_capital_usdt` | float | `10` | Fixed margin when `dynamic_capital=false`; reference capital for the stop-loss budget when sizing dynamically. Older configs may still use `usdt_per_trade`. |
+| `dynamic_capital` | bool | `true` | Adjust margin per position to target a fixed loss at the initial stop. Requires `dynamic_leverage=false`. Forward signals read the current account size from [a separate file](forward-testing.md#live-account-size). |
+| `stop_loss_percent_of_base_capital` | float | `30` | Target initial stop loss as a percentage of `base_capital_usdt` (for example, `30` means 30%). |
 | `leverage` | float | `20` | Fixed leverage and the fallback when the dynamic calculation lacks a valid stop distance. |
-| `dynamic_leverage` | bool | `true` | Choose leverage per position from its initial stop distance as a percentage of entry. See [position sizing](positions.md). |
+| `dynamic_leverage` | bool | `false` | Choose leverage per position from its initial stop distance as a percentage of entry when enabled. See [position sizing](positions.md). |
 | `leverage_type` | string | `cross` | Label in Telegram messages, typically `cross` or `isolated`. |
 
 The stop method name is resolved with `getattr`; a typo fails when a position is constructed. Use a positive target count, positive coefficients, positive capital and leverage, and a bounce threshold within the selected target count.

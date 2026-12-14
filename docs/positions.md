@@ -13,16 +13,24 @@ The [Position](../src/logic/position/position.py) class turns a block into an en
 
 Entry searches begin at block activation, or the previous attempt's qualifying target index for a bounce. They extend through the effective block-end candle when one exists, otherwise through available data. The simulator fills at the configured entry level, including when a candle gaps across it.
 
-Capital settings are fixed per simulated position:
+The simulator uses each position's margin and leverage:
 
 ```text
-notional = usdt_per_trade * position.leverage
+notional = margin_usdt * position.leverage
 quantity = notional / entry
 ```
 
-`usdt_per_trade` is the margin amount used for profit calculations. It is **not** a fixed amount lost if stopped out; loss depends on price distance and leverage. `leverage_type` is used in Telegram text and does not change the simulator's arithmetic. There is no shared account balance or capital reservation across concurrent positions.
+With `dynamic_capital=false`, the margin is `base_capital_usdt`. With `dynamic_capital=true` and `dynamic_leverage=false`, the margin is calculated from the configured leverage and the initial stop:
 
-By default, `dynamic_leverage=true` chooses leverage from `100 × abs(entry - initial_stop) / entry`. With an ATR stop, its distance comes from the configured ATR exit plan. The toggle also works with other stop methods. The selected leverage stays fixed for the life of the position, including when the stop trails.
+```text
+target_loss = base_capital_usdt * stop_loss_percent_of_base_capital / 100
+stop_fraction = abs(entry - initial_stop) / entry
+margin_usdt = target_loss / (leverage * stop_fraction)
+```
+
+For example, a 10 USDT base, 30% target loss, 25X leverage, and a 1% stop give a 3 USDT modeled loss on 12 USDT of margin. Sizing stays fixed when the stop trails. Backtests use the adjusted margin directly and do not need an account size. The simulator assumes fills at the modeled prices and excludes fees and slippage. `leverage_type` is used in Telegram text and does not change the simulator's arithmetic.
+
+When enabled, `dynamic_leverage=true` chooses leverage from `100 × abs(entry - initial_stop) / entry`. With an ATR stop, its distance comes from the configured ATR exit plan. The toggle also works with other stop methods. The selected leverage stays fixed for the life of the position, including when the stop trails.
 
 Divide 30 by the stop distance in percentage points, round up to the next multiple of 5 (keeping exact multiples), and cap the result at 100X. For example, a 0.83% stop gives about 36.14X before rounding and 40X after rounding, for a modeled loss of 33.2% of margin at the stop. The cap can bring the modeled loss below 30% for tight stops.
 
@@ -115,7 +123,7 @@ Targets: 101, 102, 103, 104
 Stops:   98.5 before T1, then 100
 ```
 
-With `usdt_per_trade=100` and a selected position leverage of `20`, notional is `2,000` and quantity is `20`.
+With 100 USDT of margin and a selected position leverage of `20`, notional is `2,000` and quantity is `20`.
 
 | Outcome | Equal quarters |
 | --- | --- |
@@ -166,7 +174,8 @@ Use `max_bounces >= 1` and `1 <= bounce_target_threshold <= number_of_targets`. 
 | `target_times`, `target_indices` | Credited target event locations. |
 | `stop_time`, `stop_price` | Stop event details, when stopped. |
 | `net_profit` | Simulated profit in USDT, recorded only for an exited position. |
-| `percent_profit` | `100 * net_profit / usdt_per_trade`. |
+| `percent_profit` | `100 * net_profit / margin_usdt`. |
+| `margin_usdt` | Margin used to size the position. |
 
 The financial calculation assigns each target its normalized quantity. Credited targets exit at their target prices; remaining quantity exits at `stop_price`. Long profit is exit proceeds minus entry notional; short profit reverses that subtraction.
 

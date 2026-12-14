@@ -30,7 +30,9 @@ class MessageTemplate:
             return ""
 
     @staticmethod
-    def format_signal(position: Position, symbol: str) -> str:
+    def format_signal(
+        position: Position, symbol: str, *, amount_percent: float | None = None
+    ) -> str:
         symbol_text = symbol.replace("USDT", "/USDT")
 
         # Exception for Silver
@@ -48,11 +50,17 @@ class MessageTemplate:
             position.stoplosses[0], symbol
         )
         trailing_setup_string = MessageTemplate._create_trailing_setup_string()
+        amount_line = ""
+        if amount_percent is not None:
+            amount = f"{amount_percent:.8f}".rstrip("0")
+            if amount.endswith("."):
+                amount += "0"
+            amount_line = f"\nAmount: {amount}%"
 
         message = f"""⚡⚡ #{symbol_text} ⚡⚡
 Exchanges: ByBit USDT, Bitget Futures, BingX Futures, Binance Futures, MEXC Futures
 Signal Type: Regular ({position.type})
-Leverage: {leverage_type.capitalize()} ({leverage}X)
+Leverage: {leverage_type.capitalize()} ({leverage}X){amount_line}
 
 Entry Targets:
 1) {entry_string}

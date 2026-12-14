@@ -65,7 +65,6 @@ params_range_dict = {
     "rr": [1, 1.5, 2, 3],
     "stoploss_coeff": [1, 1.5, 2, 2.5, 3],
     "max_bounces": [1, 2],
-    "dynamic_leverage": [True, False],
 }
 
 
