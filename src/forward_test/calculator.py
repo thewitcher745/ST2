@@ -41,7 +41,7 @@ class StructureCalculator:
             return
 
         zigzag_df, _ = block_manager.calculate_structure(
-            klines_data, zigzag, msb_identifier
+            klines_data, zigzag, msb_identifier, symbol=symbol
         )
         self.zigzag_dfs[symbol] = zigzag_df
 

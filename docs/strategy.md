@@ -108,6 +108,8 @@ Both structure engines compute ATR from the base candle and the 13 candles immed
 
 The function named `is_block_formation_valid_vs_price_action` currently always returns `True`; its old candle-piercing check is inactive.
 
+The `[BlockManager]` INFO log records the first reason a detected candidate fails the block filters or activation. The same block ID is logged only once per symbol and timeframe for the lifetime of the manager, even when the candidate is rebuilt on later updates.
+
 ### Preformation checks
 
 The check window starts at the breaking pivot's candle and includes the formation candle. It uses lows for bullish candidates and highs for bearish candidates.

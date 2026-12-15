@@ -59,7 +59,7 @@ class BacktestExecutor:
 
             try:
                 self._block_manager.calculate_structure(
-                    klines_data, self._zigzag, self._msb_identifier
+                    klines_data, self._zigzag, self._msb_identifier, symbol=symbol
                 )
 
                 self._position_manager.simulate_and_generate_positions(

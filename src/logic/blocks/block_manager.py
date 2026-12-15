@@ -1,3 +1,4 @@
+import logging
 from typing import Literal
 from math import isfinite
 from pandas import DataFrame, Timestamp
@@ -14,6 +15,7 @@ from ..structure.zigzag import Zigzag
 from ..position.position import Position
 
 config = Config()
+logger = logging.getLogger("[BlockManager]")
 
 
 def is_block_atr_valid(block: Block) -> bool:
@@ -62,9 +64,20 @@ def is_block_preformation_valid(
     check_end_index: int,
 ) -> bool:
     """Return whether price avoids the configured invalidation level before formation."""
+    return _preformation_omission_reason(
+        block, klines_data, check_start_index, check_end_index
+    ) is None
+
+
+def _preformation_omission_reason(
+    block: Block,
+    klines_data: KLinesData,
+    check_start_index: int,
+    check_end_index: int,
+) -> str | None:
     method = config.block_preformation_check_method
     if not method or str(method).lower() in ("none", "false", "0", "no"):
-        return True
+        return None
 
     if method == "level_stoploss":
         # Build the normal position only to reuse its configured first-stop calculation.
@@ -92,8 +105,17 @@ def is_block_preformation_valid(
         else where(price_window >= invalidation_level)[0]
     )
     if len(invalidating_offsets):
-        return False
-    return True
+        offset = invalidating_offsets[0]
+        candle_index = check_start_index + offset
+        wick = "low" if block.direction == "bullish" else "high"
+        return (
+            f"preformation check ({method}) failed: candle at "
+            f"{klines_data.time[candle_index]} (index {candle_index}) had a "
+            f"{wick} of {price_window[offset]:.8g}, touching or crossing "
+            f"invalidation level {invalidation_level:.8g} "
+            f"(checked indices {check_start_index} through {check_end_index})"
+        )
+    return None
 
 
 class BlockManager:
@@ -101,6 +123,8 @@ class BlockManager:
 
     def __init__(self):
         self.factory = BlockFactory()
+        self._symbol: str | None = None
+        self._logged_omissions: set[tuple[str | None, str, str]] = set()
         self._structure_engine: str | None = None
         self.all_blocks: dict[str, list[Block]] = {"bullish": [], "bearish": []}
         # Potential blocks are ALL blocks being posted regardless of the check conditions
@@ -122,6 +146,21 @@ class BlockManager:
         self.all_blocks = {"bullish": [], "bearish": []}
         self.active_blocks = {"bullish": [], "bearish": []}
 
+    def _log_omission(self, block: Block, reason: str, *args: object) -> None:
+        timeframe = config.timeframe
+        key = (self._symbol, timeframe, block.id)
+        if key in self._logged_omissions or not logger.isEnabledFor(logging.INFO):
+            return
+        self._logged_omissions.add(key)
+        logger.info(
+            "[%s %s] Skipping block %s (formed at %s): " + reason,
+            self._symbol or "unknown symbol",
+            timeframe,
+            block.id,
+            block.start_time,
+            *args,
+        )
+
     @property
     def all_active_blocks_aslist(self) -> list[Block]:
         """Returns the active blocks as a list without direction separation."""
@@ -137,7 +176,10 @@ class BlockManager:
         klines_data: KLinesData,
         zigzag: Zigzag,
         msb_identifier: MSBIdentifier,
+        *,
+        symbol: str | None = None,
     ) -> tuple[DataFrame, DataFrame]:
+        self._symbol = symbol
         engine = config.structure_engine
         if engine not in ("bulk", "pine_replay"):
             raise ValueError("structure_engine must be 'bulk' or 'pine_replay'.")
@@ -223,19 +265,68 @@ class BlockManager:
         )
         if block.base_candle_atr is None and atr_preformation:
             self.all_potential_blocks[block.direction].append(block)
+            self._log_omission(
+                block,
+                "preformation check (level_stoploss) requires a usable base-candle "
+                "ATR to calculate the initial stop; ATR unavailable at base index %s",
+                block.base_candle_index,
+            )
             return
-        if not is_block_preformation_valid(
+        preformation_omission = _preformation_omission_reason(
             block, klines_data, check_start_index, formation_index
-        ):
+        )
+        if preformation_omission is not None:
+            self._log_omission(block, "%s", preformation_omission)
             return
         self.all_potential_blocks[block.direction].append(block)
-        if (
-            atr_valid
-            and is_block_height_percentage_valid(block)
-            and is_block_formation_valid_vs_price_action(
-                block, klines_data, block.start_index
+        if not atr_valid:
+            atr = block.base_candle_atr
+            coeff = config.block_atr_filter_coeff
+            if atr is None or not isfinite(atr) or atr <= 0:
+                self._log_omission(
+                    block,
+                    "ATR height filter requires positive finite base-candle ATR; "
+                    "ATR=%s at base index %s, coefficient=%.8g",
+                    atr,
+                    block.base_candle_index,
+                    coeff,
+                )
+            else:
+                self._log_omission(
+                    block,
+                    "height %.8g must be greater than %.8g "
+                    "(base-candle ATR %.8g × coefficient %.8g)",
+                    block.height,
+                    atr * coeff,
+                    atr,
+                    coeff,
+                )
+        elif not is_block_height_percentage_valid(block):
+            self._log_omission(
+                block,
+                "height %.8g%% is outside the allowed range [%.8g%%, %.8g%%]",
+                block.height_percentage,
+                config.min_block_height_percentage,
+                config.max_block_height_percentage,
             )
+        elif not is_block_formation_valid_vs_price_action(
+            block, klines_data, block.start_index
         ):
+            wick = "low" if block.direction == "bullish" else "high"
+            wick_price = (
+                klines_data.low[block.start_index]
+                if block.direction == "bullish"
+                else klines_data.high[block.start_index]
+            )
+            self._log_omission(
+                block,
+                "formation candle %s %.8g touches or pierces the block [%.8g, %.8g]",
+                wick,
+                wick_price,
+                block.low,
+                block.high,
+            )
+        else:
             self.all_blocks[block.direction].append(block)
 
     def update_blocks(
@@ -515,6 +606,13 @@ class BlockManager:
                         )
 
                     if block_start_index >= search_end_index:
+                        self._log_activation_omission(
+                            block,
+                            klines_data,
+                            stoploss,
+                            search_end_index,
+                            "the candle after the qualifying close falls outside the search window",
+                        )
                         self.all_blocks[direction].remove(block)
                         continue
 
@@ -523,6 +621,13 @@ class BlockManager:
 
                 # If no good start candle is found, remove the block
                 else:
+                    self._log_activation_omission(
+                        block,
+                        klines_data,
+                        stoploss,
+                        search_end_index,
+                        "no candle met the activation threshold in the search window",
+                    )
                     self.all_blocks[direction].remove(block)
 
             retained_blocks = set(self.all_blocks[direction])
@@ -531,3 +636,34 @@ class BlockManager:
                 for block in self.active_blocks[direction]
                 if block in retained_blocks
             ]
+
+    def _log_activation_omission(
+        self,
+        block: Block,
+        klines_data: KLinesData,
+        stoploss: float,
+        search_end_index: int,
+        reason: str,
+    ) -> None:
+        bullish = block.direction == "bullish"
+        method = config.block_formation_waiting_method
+        price = "close" if method == "price_close" else ("high" if bullish else "low")
+        boundary = (
+            f"stop touched at {klines_data.time[search_end_index]}"
+            if search_end_index < klines_data.length
+            else "end of available data"
+        )
+        self._log_omission(
+            block,
+            "activation check (%s) failed: %s; requires a %s strictly %s %.8g, "
+            "searched indices [%s, %s) (%s; initial stop %.8g)",
+            method,
+            reason,
+            price,
+            "above" if bullish else "below",
+            block.high if bullish else block.low,
+            block.start_index,
+            search_end_index,
+            boundary,
+            stoploss,
+        )
