@@ -72,10 +72,19 @@ def run_sweep(
     symbols: list[str],
     parameter_overrides: dict[str, list] | None = None,
     output_name: str | None = None,
+    *,
+    start_date: str = BACKTEST_START_DATE,
+    end_date: str = BACKTEST_END_DATE,
+    use_default_ranges: bool = True,
 ) -> None:
-    active_ranges = {**params_range_dict, **(parameter_overrides or {})}
-    start_time = datetime.strptime(BACKTEST_START_DATE, "%Y%m%d")
-    end_time = datetime.strptime(BACKTEST_END_DATE, "%Y%m%d")
+    default_ranges = params_range_dict if use_default_ranges else {}
+    active_ranges = {**default_ranges, **(parameter_overrides or {})}
+    start_time = datetime.strptime(start_date, "%Y%m%d")
+    end_time = datetime.strptime(end_date, "%Y%m%d")
+    date_metadata = {
+        "backtest_start_date": start_date,
+        "backtest_end_date": end_date,
+    }
     results_aggregator = ResultsAggregator(
         get_backtest_output_filepath(output_name), active_ranges
     )
@@ -103,10 +112,7 @@ def run_sweep(
     print("Getting data and running backtests for ", symbols)
     results_aggregator.save_config_json(
         symbols,
-        extra_config={
-            "backtest_start_date": BACKTEST_START_DATE,
-            "backtest_end_date": BACKTEST_END_DATE,
-        },
+        extra_config=date_metadata,
     )
 
     for run_id, config_combo_dict in config_gen:
@@ -159,16 +165,14 @@ def run_sweep(
 
     results_aggregator.to_csv(
         symbols,
-        extra_config={
-            "backtest_start_date": BACKTEST_START_DATE,
-            "backtest_end_date": BACKTEST_END_DATE,
-        },
+        extra_config=date_metadata,
     )
     results_aggregator_long.save_excel_only("cases_long.xlsx")
     results_aggregator_short.save_excel_only("cases_short.xlsx")
 
-    engine = VisualizationEngine(results_aggregator)
-    engine.generate_all_visualizations(save_pdf=True, save_individual=True)
+    if total_cases_count > 1:
+        engine = VisualizationEngine(results_aggregator)
+        engine.generate_all_visualizations(save_pdf=True, save_individual=True)
 
     if config.shutdown:
         shutdown_system()
