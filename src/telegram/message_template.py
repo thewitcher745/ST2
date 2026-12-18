@@ -1,3 +1,5 @@
+from math import ceil
+
 from src.logic import Position
 from src.config import Config
 from .precisions_dict import get_precision
@@ -52,10 +54,8 @@ class MessageTemplate:
         trailing_setup_string = MessageTemplate._create_trailing_setup_string()
         amount_line = ""
         if amount_percent is not None:
-            amount = f"{amount_percent:.8f}".rstrip("0")
-            if amount.endswith("."):
-                amount += "0"
-            amount_line = f"\nAmount: {amount}%"
+            amount = max(0.5, ceil(round(amount_percent, 10) * 2) / 2)
+            amount_line = f"\nAmount: {amount:.1f}%"
 
         message = f"""⚡⚡ #{symbol_text} ⚡⚡
 Exchanges: ByBit USDT, Bitget Futures, BingX Futures, Binance Futures, MEXC Futures

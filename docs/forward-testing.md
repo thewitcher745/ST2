@@ -107,7 +107,7 @@ One async send lock serializes messages across symbols. After a successful send,
 
 ### Live account size
 
-With `dynamic_capital=true`, create `account_size_usdt.txt` in the project root and put a single positive USDT amount in it, such as `600`. The file is Git-ignored. The forward test reads it for each new signal ready to send and divides the adjusted margin by the current account size. For example, 12 USDT on a 600 USDT account adds `Amount: 2.0%` below leverage. Edits affect subsequent signals without a restart.
+With `dynamic_capital=true`, create `account_size_usdt.txt` in the project root and put a single positive USDT amount in it, such as `600`. The file is Git-ignored. The forward test reads it for each new signal ready to send and divides the adjusted margin by the current account size. The signal amount rounds upward to a multiple of 0.5 percentage points, so 2.1% becomes 2.5%. For example, 12 USDT on a 600 USDT account adds `Amount: 2.0%` below leverage. Edits affect subsequent signals without a restart.
 
 If the file is missing, unreadable, or contains an invalid amount, the forward test logs a warning and retries pending signals on later recalculations while they remain eligible. Backtests and signals with `dynamic_capital=false` do not read this file.
 
