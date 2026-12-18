@@ -64,7 +64,8 @@ The values in this table reflect the root [.env.config](../.env.config).
 | `stoploss_setup_function` | string | `atr` | Method name in `StoplossProvider`; see [all stop methods](positions.md#all-stop-methods). |
 | `rr` | float | `1` | Reward divided by the initial risk at the first target. Use a finite, positive value. |
 | `stoploss_coeff` | float | `1.5` | Multiplier for the initial stop distance from entry. |
-| `atr_correction_factor` | float | `1.1` | For ATR stops inside the block, replace the stop distance with block height times this factor. Must be finite and greater than `1`; defaults to `1.1` when omitted. |
+| `atr_correction` | bool | `true` | Enable the correction for ATR stops inside the block. Defaults to `true` when omitted. |
+| `atr_correction_factor` | float | `1.2` | For ATR stops inside the block with correction enabled, replace the stop distance with block height times this factor. Must be finite and greater than `1` when correction is enabled; defaults to `1.2` when omitted. |
 | `max_bounces` | integer | `2` | Maximum total position attempts from a block, including the initial attempt. |
 | `bounce_target_threshold` | integer | `1` | Target number that allows the next bounce; use `1..target_count`. |
 | `base_capital_usdt` | float | `10` | Fixed margin when `dynamic_capital=false`; reference capital for the stop-loss budget when sizing dynamically. Older configs may still use `usdt_per_trade`. |
@@ -82,12 +83,13 @@ Target spacing is `abs(entry - initial_stop) * rr`. For example, `stoploss_coeff
 block_atr_filter_coeff=1.5
 rr=2
 stoploss_coeff=1.5
-atr_correction_factor=1.1
+atr_correction=true
+atr_correction_factor=1.2
 target_count=1
 stoploss_setup_function="atr"
 ```
 
-ATR here means the arithmetic average of the individual `high - low` ranges of the base candle and the 13 candles immediately before it. It uses no previous-close gap adjustments or smoothing. Both structure engines use the same calculation. The `atr` stop method uses `ATR * stoploss_coeff` from entry unless that distance is less than the block height, in which case it uses `block height * atr_correction_factor`. It works with any target count. Small-block refinement does not apply. Use `bounce_target_threshold=1` with a single target.
+ATR here means the arithmetic average of the individual `high - low` ranges of the base candle and the 13 candles immediately before it. It uses no previous-close gap adjustments or smoothing. Both structure engines use the same calculation. The `atr` stop method uses `ATR * stoploss_coeff` from entry unless `atr_correction=true` and that distance is less than the block height, in which case it uses `block height * atr_correction_factor`. With `atr_correction=false`, the uncorrected ATR distance is always used. It works with any target count. Small-block refinement does not apply. Use `bounce_target_threshold=1` with a single target.
 
 The minimum/maximum percentage-height filters still apply alongside `block_atr_filter_coeff`. Fewer than 13 candles before the base, nonfinite or negative ranges in the window, or a zero average make ATR unavailable; those candidates are excluded when ATR filtering or exits are enabled. Set `block_atr_filter_coeff=0` to disable the ATR height filter.
 

@@ -100,7 +100,7 @@ Select `atr` for `stoploss_setup_function` and choose any target count. Each blo
 ```text
 A = sum(high[i] - low[i] for i in base_index-13 .. base_index) / 14
 stop_distance = A * stoploss_coeff
-if stop_distance < block_height:
+if atr_correction and stop_distance < block_height:
     stop_distance = block_height * atr_correction_factor
 target_spacing = abs(entry - initial_stop) * rr
 
@@ -110,7 +110,7 @@ Short: initial_stop = entry + stop_distance
 
 This strategy's ATR uses arithmetic mean candle ranges without previous-close gaps or Wilder smoothing. The admission rule compares the full wick-to-wick base-candle height against that average: `height > A * block_atr_filter_coeff`. Setting that coefficient to `0` disables the ATR height filter. Percentage-height filters remain in effect.
 
-The correction factor defaults to `1.1` and must be finite and greater than `1`, placing a corrected stop beyond the block. A distance equal to the block height is unchanged. The stop stays fixed for the whole position. At T1, reward divided by risk is `rr`. Small-block refinement does not apply. An ATR stop requires a usable base candle ATR.
+Correction defaults to enabled (`atr_correction=true`). The correction factor defaults to `1.2` and must be finite and greater than `1` when enabled, placing a corrected stop beyond the block. Set `atr_correction=false` to always use the raw ATR stop distance, even inside the block. A distance equal to the block height is unchanged. The stop stays fixed for the whole position. At T1, reward divided by risk is `rr`. Small-block refinement does not apply. An ATR stop requires a usable base candle ATR.
 
 Preformation checks using `level_stoploss` and activation checks use the same ATR stop. Later bounces reuse the original block's ATR. Set `bounce_target_threshold=1` for the single-target plan.
 

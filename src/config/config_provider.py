@@ -46,6 +46,7 @@ class Config:
     timeframe: str
     rr: float
     stoploss_coeff: float
+    atr_correction: bool
     atr_correction_factor: float = 1.2
     block_atr_filter_coeff: float = 1.5  # Zero disables the ATR height filter.
     target_count: int
