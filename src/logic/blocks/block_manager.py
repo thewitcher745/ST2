@@ -23,7 +23,7 @@ def is_block_atr_valid(block: Block) -> bool:
     coeff = config.block_atr_filter_coeff
     if not isfinite(coeff) or coeff < 0:
         raise ValueError("block_atr_filter_coeff must be finite and nonnegative.")
-    if coeff == 0:
+    if coeff == 0 and config.stoploss_setup_function != "atr":
         return True
     base_candle_atr = block.base_candle_atr
     if base_candle_atr is None or not isfinite(base_candle_atr) or base_candle_atr <= 0:
@@ -64,9 +64,12 @@ def is_block_preformation_valid(
     check_end_index: int,
 ) -> bool:
     """Return whether price avoids the configured invalidation level before formation."""
-    return _preformation_omission_reason(
-        block, klines_data, check_start_index, check_end_index
-    ) is None
+    return (
+        _preformation_omission_reason(
+            block, klines_data, check_start_index, check_end_index
+        )
+        is None
+    )
 
 
 def _preformation_omission_reason(
@@ -283,10 +286,15 @@ class BlockManager:
             atr = block.base_candle_atr
             coeff = config.block_atr_filter_coeff
             if atr is None or not isfinite(atr) or atr <= 0:
+                atr_requirement = (
+                    "ATR stop setup" if config.stoploss_setup_function == "atr"
+                    else "ATR height filter"
+                )
                 self._log_omission(
                     block,
-                    "ATR height filter requires positive finite base-candle ATR; "
+                    "%s requires positive finite base-candle ATR; "
                     "ATR=%s at base index %s, coefficient=%.8g",
+                    atr_requirement,
                     atr,
                     block.base_candle_index,
                     coeff,
