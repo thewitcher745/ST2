@@ -54,6 +54,8 @@ def configure_logging(is_backtest: bool = False, run_id: str = config.run_id):
     root_logger.addHandler(file_handler)
     root_logger.addHandler(console_handler)
 
+    logging.getLogger("[BlockManager]").disabled = is_backtest
+
     # Suppress noisy third-party loggers
     logging.getLogger("httpx").setLevel(logging.WARNING)
     logging.getLogger("httpcore").setLevel(logging.WARNING)
