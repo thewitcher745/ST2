@@ -25,8 +25,10 @@ class StoplossProvider:
         """Set a fixed ATR stop, optionally correcting distances inside the block."""
         if config.atr_correction:
             correction_factor = config.atr_correction_factor
-            if not isfinite(correction_factor) or correction_factor <= 1:
-                raise ValueError("atr_correction_factor must be finite and greater than 1.")
+            if not isfinite(correction_factor) or correction_factor <= 0:
+                raise ValueError(
+                    "atr_correction_factor must be finite and greater than 0."
+                )
         distance = position.base_block.base_candle_atr * config.stoploss_coeff
         if not isfinite(distance) or distance <= 0:
             raise ValueError("ATR stop distance must be finite and positive.")
@@ -123,7 +125,8 @@ class StoplossProvider:
 
         initial_count = min(2, sl_array_length)
         stoplosses = array(
-            [sl_0] * initial_count + [position.entry] * (sl_array_length - initial_count)
+            [sl_0] * initial_count
+            + [position.entry] * (sl_array_length - initial_count)
         )
 
         return stoplosses
@@ -199,7 +202,8 @@ class StoplossProvider:
 
         initial_count = min(2, sl_array_length)
         stoplosses = array(
-            [sl_0] * initial_count + [position.entry] * (sl_array_length - initial_count)
+            [sl_0] * initial_count
+            + [position.entry] * (sl_array_length - initial_count)
         )
 
         return stoplosses
